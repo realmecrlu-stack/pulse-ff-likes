@@ -1,35 +1,95 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#08101e"><meta name="description" content="PULSE FF: integração de likes do Free Fire por UID e servidor BR.">
-<title>PULSE FF • Likes por UID</title>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#070d1a">
+<meta name="description" content="PULSE FF: acesso a serviço de likes Free Fire por UID, servidor Brasil, com opção de API integrada.">
+<title>PULSE FF | Likes Free Fire por UID</title>
 <style>
-:root{color-scheme:dark;--bg:#080c17;--card:#101a2d;--edge:#28384c;--text:#ecf6ff;--muted:#9db0c9;--mint:#53ffc3;--violet:#8b74ff}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 52% -18%,#1c395c 0%,transparent 53%),radial-gradient(ellipse at 98% 74%,#18223a 0%,transparent 38%),var(--bg);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--text);min-height:100vh}
-nav{width:min(100%,1120px);padding:24px 24px;margin:auto;display:flex;justify-content:space-between;align-items:center}
-.logo{font-weight:900;letter-spacing:.08em;font-size:20px}.logo b{color:var(--mint)}.tag{border:1px solid #344c65;border-radius:99px;padding:6px 12px;color:var(--muted);font-size:12px}
-main{max-width:650px;margin:28px auto 60px;padding:0 20px}header{text-align:center;margin-bottom:30px}.eyebrow{color:var(--mint);text-transform:uppercase;letter-spacing:.24em;font-size:12px;font-weight:800}h1{font-size:clamp(38px,9vw,64px);letter-spacing:-.065em;line-height:1.04;margin:18px 0}h1 span{background:linear-gradient(90deg,var(--mint),#7acaff,#b4a3ff);color:transparent;background-clip:text}header p{max-width:450px;margin:0 auto;color:var(--muted);font-size:15px}
-.panel{border:1px solid var(--edge);background:linear-gradient(160deg,#162339de,#0c1322fa);border-radius:26px;box-shadow:0 30px 80px #0006;padding:27px}h2{font-size:17px;margin:0 0 4px}.sub{color:var(--muted);font-size:13px;margin:0 0 24px}label{font-weight:700;font-size:13px;display:block;margin:20px 0 8px}.field{background:#070f1e;border:1px solid #34465a;border-radius:13px;color:var(--text);outline:none;font:inherit;padding:15px 16px;width:100%;transition:border .2s}.field:focus{border-color:var(--mint);box-shadow:0 0 0 3px #53ffc31b}.help{font-size:12px;color:var(--muted);margin-top:7px}button{border:0;width:100%;padding:17px 18px;border-radius:13px;margin-top:24px;color:#071320;background:linear-gradient(96deg,var(--mint),#7ae3fa);font:800 15px system-ui;cursor:pointer;box-shadow:0 7px 28px #3df3bf25}button:disabled{opacity:.55;cursor:wait}.status{margin-top:18px;border-radius:13px;border:1px solid #384452;background:#131d2e;padding:13px 15px;color:#b5c3d4;font-size:13px}.status.ok{border-color:#1c715b;color:#7affa9}.status.error{border-color:#873f52;color:#ffb2be}.result{margin-top:17px;background:#0a1423;border-radius:13px;padding:16px;display:none;white-space:pre-line;font-size:14px}.result.show{display:block}.footer{text-align:center;color:#7689a0;font-size:12px;margin:23px 10px}.pill{display:inline-flex;gap:8px;align-items:center;color:#bbd6e7;border:1px solid #355063;border-radius:20px;padding:6px 12px;margin-top:24px;font-size:12px}.dot{width:7px;height:7px;border-radius:50%;background:var(--mint)}.small{color:var(--muted);font-size:12px;margin-top:18px}a{color:#9eefff}@media(min-width:900px){main{margin-top:65px}.panel{padding:36px 38px}}
-</style></head><body><nav><div class="logo">PULSE <b>FF</b> ⚡</div><span class="tag">BR • UID</span></nav>
-<main><header><div class="eyebrow">Painel de likes</div><h1>Seu perfil.<br><span>Mais destaque.</span></h1><p>Solicite likes para o Free Fire pelo UID. Sem pedir a senha da sua conta.</p><div class="pill"><span class="dot"></span><span id="availability">Verificando conexão da API...</span></div></header>
-<div class="panel"><h2>Enviar likes</h2><p class="sub">Insira os dados abaixo para consultar o provedor.</p>
-<form id="form"><label for="uid">UID DO JOGADOR</label><input class="field" id="uid" inputmode="numeric" pattern="[0-9]{6,15}" maxlength="15" placeholder="Ex.: 1234567890" required autocomplete="off">
-<div class="help">Somente números. Não informe sua senha.</div><label for="region">SERVIDOR</label><select class="field" id="region"><option value="BR">🇧🇷 Brasil (BR)</option></select>
-<label for="access">CÓDIGO DE ACESSO</label><input class="field" id="access" type="password" placeholder="Código definido pelo administrador" required autocomplete="off">
-<button type="submit" id="send">⚡ ENVIAR LIKES</button></form>
-<div class="status" id="status">Verificando integração...</div><div class="result" id="result" aria-live="polite"></div>
-<p class="small">A solicitação depende de um provedor externo. O site só apresenta resultados recebidos pela API; não simula likes.</p></div>
-<section class="panel" style="margin-top:18px">
-<h2>Opção grátis sem chave de API</h2>
-<p class="sub" style="margin-bottom:14px">O FF Likes é um serviço externo que anuncia likes para o servidor BR. Ele pede login Google e pode ter limites gratuitos. O PULSE FF não controla nem confirma esses envios.</p>
-<button id="copyuid" type="button" style="background:#233c53;color:#d9fcf3;border:1px solid #42657b;margin:4px 0 10px">Copiar UID informado acima</button>
-<a href="https://fflikes.freefire.dev/" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;border:1px solid #49ab91;color:#061721;text-decoration:none;font-weight:800;padding:15px;border-radius:13px;background:#6cf0c4">Abrir FF Likes (serviço externo)</a>
-<div class="help">Cole seu UID no serviço externo, selecione BR e verifique o resultado dentro do Free Fire. Não compartilhe senhas do jogo.</div>
-</section><div class="footer">PULSE FF • Projeto independente, sem vínculo com a Garena.</div></main>
+:root{color-scheme:dark;--bg:#080d19;--panel:#121d31;--text:#eff8ff;--muted:#9caec4;--edge:#293c57;--green:#60f5b8;--blue:#63bdfa}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5;background:radial-gradient(ellipse 80% 40% at 50% -5%,#284b69aa,transparent),radial-gradient(ellipse 65% 40% at 100% 70%,#23334c88,transparent),var(--bg)}
+nav{max-width:1000px;margin:auto;display:flex;align-items:center;justify-content:space-between;padding:24px 22px}.brand{font-size:21px;font-weight:950;letter-spacing:.025em}.brand b{color:var(--green)}.nav-pill{font-size:12px;font-weight:700;border:1px solid #3a5670;border-radius:99px;padding:6px 13px;color:#b8d2e7}
+main{max-width:660px;padding:20px;margin:14px auto 60px}header{text-align:center;margin:25px 0 28px}.kicker{font-weight:850;letter-spacing:.23em;color:var(--green);font-size:12px}h1{font-size:clamp(42px,9vw,69px);line-height:1.02;letter-spacing:-.065em;margin:13px auto}h1 span{background:linear-gradient(90deg,var(--green),var(--blue),#b0a2ff);color:transparent;background-clip:text}header p{color:var(--muted);max-width:490px;margin:0 auto;font-size:15px}
+.panel{border:1px solid var(--edge);background:linear-gradient(145deg,#16263ada,#0d1627f2);padding:28px;border-radius:24px;box-shadow:0 28px 70px #0005}.eyebrow{display:inline-block;color:#71f6c2;background:#1c493f;border-radius:7px;padding:5px 10px;font-size:11px;font-weight:850;letter-spacing:.06em}.heading{font-size:23px;letter-spacing:-.035em;line-height:1.2;margin:14px 0 7px}.sub{color:var(--muted);font-size:13px;margin:0 0 25px}
+label{display:block;font-size:12px;font-weight:850;letter-spacing:.045em;margin:18px 0 8px}.field{width:100%;border:1px solid #36506a;border-radius:13px;outline:none;background:#071223;color:var(--text);padding:16px;font:inherit;transition:border .2s}.field:focus{border-color:var(--green);box-shadow:0 0 0 3px #60f5b822}.hint{font-size:12px;color:var(--muted);margin-top:8px}.row{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:22px}.btn{font-weight:850;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;padding:15px 14px;min-height:52px;border:1px solid #3d6474;cursor:pointer;text-decoration:none;font-size:14px;transition:filter .2s,transform .1s}.btn:active{transform:scale(.98)}.btn:hover{filter:brightness(1.06)}.btn-main{color:#081a19;background:linear-gradient(100deg,var(--green),#80d8ff);border-color:transparent}.btn-second{background:#182c40;color:#d2f8ec}.btn:disabled{opacity:.5;cursor:wait}
+.notice{margin-top:20px;border:1px solid #314d61;background:#0f1e2b;border-radius:13px;padding:13px;color:#bbd1df;font-size:12px}.notice strong{color:#dff7eb}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:18px 0 0}.step{background:#091523;border:1px solid #29405a;padding:13px 10px;border-radius:12px;font-size:12px;color:var(--muted)}.step strong{display:block;color:var(--green);font-size:18px;margin-bottom:5px}
+.secondary-panel{margin-top:20px;padding:21px 24px;border:1px solid #263951;border-radius:18px;background:#0e1727}.secondary-panel summary{cursor:pointer;font-weight:800;font-size:14px}.secondary-panel p{color:var(--muted);font-size:13px}.secondary-panel .row{margin-top:12px}.secondary-panel button{width:100%}
+.state{margin-top:12px;border-radius:12px;background:#121c2e;border:1px solid #3b4d64;padding:13px;color:#b3c9d9;font-size:13px}.state.good{border-color:#2d8b6a;color:#8ff5bb}.state.bad{border-color:#985061;color:#ffb7c2}.result{display:none;white-space:pre-line;background:#0a1625;border:1px solid #2e4258;border-radius:12px;padding:15px;margin-top:12px;font-size:13px}.result.show{display:block}
+footer{text-align:center;color:#71859c;font-size:12px;max-width:600px;margin:27px auto}.light{color:#b2c4d7}.note{font-size:12px;color:#839cb1;line-height:1.55;margin:13px 0 0}
+@media(max-width:410px){.panel{padding:21px}.row{grid-template-columns:1fr}.steps{grid-template-columns:1fr}.step{display:flex;gap:10px;align-items:baseline}.step strong{margin:0}} 
+</style>
+</head>
+<body>
+<nav><div class="brand">⚡ PULSE <b>FF</b></div><div class="nav-pill">BRASIL 🇧🇷</div></nav>
+<main>
+<header><div class="kicker">LIKES NO FREE FIRE</div><h1>Seu UID.<br><span>Mais destaque.</span></h1><p>Um acesso simples no celular para solicitar likes de Free Fire. Sem precisar passar sua senha do jogo.</p></header>
+<section class="panel" aria-label="Enviar likes">
+<span class="eyebrow">OPÇÃO GRATUITA</span>
+<h2 class="heading">Solicitar likes pelo UID</h2>
+<p class="sub">Use o serviço externo FF Likes. Seu envio acontece no site do provedor, não dentro do PULSE FF.</p>
+<label for="uid">UID DO JOGADOR</label>
+<input id="uid" class="field" inputmode="numeric" pattern="[0-9]{6,15}" maxlength="15" placeholder="Digite o UID (somente números)" autocomplete="off">
+<div class="hint">Servidor: 🇧🇷 Brasil (BR) · 6 a 15 dígitos</div>
+<div class="row">
+<button class="btn btn-second" type="button" id="copyUid"> <span aria-hidden="true">📋</span> Copiar UID</button>
+<a class="btn btn-main" href="https://fflikes.freefire.dev/pt" id="external" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">↗</span> Abrir FF Likes</a>
+</div>
+<div id="copyStatus" class="state" aria-live="polite">Digite seu UID, copie e abra o serviço externo.</div>
+<div class="steps">
+<div class="step"><strong>01</strong> Copie seu UID acima.</div><div class="step"><strong>02</strong> Abra o FF Likes e selecione BR.</div><div class="step"><strong>03</strong> Cole o UID, solicite e confira no jogo.</div>
+</div>
+<div class="notice"><strong>Importante:</strong> o FF Likes é independente e anuncia envio gratuito, mas sua disponibilidade e a entrega não foram comprovadas por nós. Não informe senhas ou códigos do Free Fire. O serviço pode exigir login próprio ou mostrar publicidade.</div>
+</section>
+<details class="secondary-panel" id="advanced">
+<summary>⚙️ Tenho uma chave de API e quero enviar pelo PULSE FF</summary>
+<p>Este modo só funciona com uma chave ativa configurada no servidor pelo administrador. Sem credenciais, o botão não realiza envios.</p>
+<label for="access">CÓDIGO DE ACESSO DO PAINEL</label>
+<input id="access" class="field" type="password" placeholder="Código do administrador" autocomplete="off">
+<button type="button" id="send" class="btn btn-main" style="width:100%;margin-top:14px" disabled>⚡ ENVIAR PELA API</button>
+<div id="apiStatus" class="state" aria-live="polite">Verificando integração...</div>
+<div id="result" class="result" aria-live="polite"></div>
+</details>
+<footer>PULSE FF · Projeto independente, sem vínculo com a Garena.<br>O PULSE FF não vende likes nem garante resultados de serviços de terceiros.</footer>
+</main>
 <script>
-const form=document.getElementById('form'),statusEl=document.getElementById('status'),availability=document.getElementById('availability'),result=document.getElementById('result'),button=document.getElementById('send');
-function status(text,kind){statusEl.textContent=text;statusEl.className='status '+(kind||'');}
-async function health(){try{const r=await fetch('/api/health',{cache:'no-store'});const d=await r.json();if(!r.ok)throw Error();availability.textContent=d.configured?'API preparada para envio':'API aguardando credenciais';status(d.configured?'Integração ativa. Preencha UID e código.':'Site online. O envio real aguarda chave e código configurados no servidor.',d.configured?'ok':'');}catch{availability.textContent='Falha na verificação';status('Não foi possível verificar o servidor.','error');}}
-form.addEventListener('submit',async e=>{e.preventDefault();result.className='result';const uid=document.getElementById('uid').value.trim();const access=document.getElementById('access').value;if(!/^[0-9]{6,15}$/.test(uid)){status('UID inválido. Informe apenas números.','error');return;}button.disabled=true;button.textContent='Enviando solicitação...';status('Conectando ao provedor...');try{const r=await fetch('/api/likes',{method:'POST',headers:{'Content-Type':'application/json','x-site-token':access},body:JSON.stringify({uid,region:'BR'})});const d=await r.json();status(d.message||'Resposta recebida.',d.status==='success'?'ok':r.ok?'':'error');if(d.status==='success'){result.textContent='UID: '+d.uid+'\nJogador: '+(d.nickname||'Não informado')+'\nLikes informados pela API: +'+d.added+'\nAntes: '+(d.before??'indisponível')+'\nDepois: '+(d.after??'indisponível')+'\nConfira o resultado dentro do jogo.';result.className='result show';}}catch{status('Falha de conexão. Tente novamente.','error');}finally{button.disabled=false;button.textContent='⚡ ENVIAR LIKES';}});
-document.getElementById('copyuid').addEventListener('click',async()=>{const uid=document.getElementById('uid').value.trim();if(!/^[0-9]{6,15}$/.test(uid)){status('Digite seu UID acima antes de copiar.','error');document.getElementById('uid').focus();return;}try{await navigator.clipboard.writeText(uid);status('UID copiado. Abra o serviço externo e cole seu ID.','ok');}catch{status('Não foi possível copiar automaticamente. Selecione e copie o UID manualmente.','error');}});
+'use strict';
+const $=id=>document.getElementById(id),uidEl=$('uid'),statusEl=$('copyStatus'),apiStatus=$('apiStatus'),result=$('result'),send=$('send');
+const validUid=()=>/^[0-9]{6,15}$/.test(uidEl.value.trim());
+function setState(el,msg,kind){el.textContent=msg;el.className='state '+(kind||'');}
+$('copyUid').addEventListener('click',async()=>{
+ const uid=uidEl.value.trim();
+ if(!validUid()){setState(statusEl,'Informe um UID válido de 6 a 15 números.','bad');uidEl.focus();return;}
+ try{await navigator.clipboard.writeText(uid);setState(statusEl,'UID copiado! Agora abra o FF Likes, selecione BR e cole seu ID.','good');}
+ catch{
+    uidEl.select();try{document.execCommand('copy');setState(statusEl,'UID selecionado para copiar. Abra o FF Likes e cole o ID.','good');}catch{setState(statusEl,'Copie manualmente seu UID e abra o FF Likes.','bad');}
+ }
+});
+$('external').addEventListener('click',()=>{
+ if(!validUid())setState(statusEl,'O site externo foi aberto. Digite seu UID válido lá para continuar.','');
+});
+async function health(){
+ try{
+   const r=await fetch('/api/health',{cache:'no-store'});if(!r.ok)throw Error('Offline');
+   const d=await r.json();
+   send.disabled=!d.configured;
+   setState(apiStatus,d.configured?'API configurada. Informe o UID e seu código de acesso.':'API própria ainda sem credenciais. Use a opção gratuita acima ou configure uma chave válida.',d.configured?'good':'');
+ }catch{send.disabled=true;setState(apiStatus,'Falha ao consultar integração API.','bad');}
+}
+send.addEventListener('click',async()=>{
+ if(!validUid()){setState(apiStatus,'Informe um UID válido primeiro.','bad');uidEl.focus();return;}
+ const access=$('access').value;
+ if(!access){setState(apiStatus,'Informe o código de acesso configurado pelo administrador.','bad');return;}
+ send.disabled=true;result.className='result';setState(apiStatus,'Enviando solicitação ao provedor...');
+ try{
+   const r=await fetch('/api/likes',{method:'POST',headers:{'Content-Type':'application/json','x-site-token':access},body:JSON.stringify({uid:uidEl.value.trim(),region:'BR'})});
+   const d=await r.json();
+   setState(apiStatus,d.message||'Resposta recebida.',d.status==='success'?'good':r.ok?'':'bad');
+   if(d.status==='success'){result.textContent='UID: '+d.uid+'\nLikes informados pela API: +'+d.added+'\nAntes: '+(d.before??'indisponível')+'\nDepois: '+(d.after??'indisponível')+'\nConfira a contagem no jogo.';result.className='result show';}
+ }catch{setState(apiStatus,'Não foi possível consultar o provedor.','bad');}
+ finally{await health();}
+});
 health();
-</script></body></html>
+</script>
+</body>
+</html>
