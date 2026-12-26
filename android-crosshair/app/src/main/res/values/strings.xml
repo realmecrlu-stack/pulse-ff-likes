@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_description">Permite disparar gestos de toque configurados pelo operador, ao tocar no botão flutuante. Não lê conteúdo da tela.</string>
+</resources>
