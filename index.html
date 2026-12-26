@@ -18,11 +18,18 @@ main{max-width:650px;margin:28px auto 60px;padding:0 20px}header{text-align:cent
 <button type="submit" id="send">⚡ ENVIAR LIKES</button></form>
 <div class="status" id="status">Verificando integração...</div><div class="result" id="result" aria-live="polite"></div>
 <p class="small">A solicitação depende de um provedor externo. O site só apresenta resultados recebidos pela API; não simula likes.</p></div>
-<div class="footer">PULSE FF • Projeto independente, sem vínculo com a Garena.</div></main>
+<section class="panel" style="margin-top:18px">
+<h2>Opção grátis sem chave de API</h2>
+<p class="sub" style="margin-bottom:14px">O FF Likes é um serviço externo que anuncia likes para o servidor BR. Ele pede login Google e pode ter limites gratuitos. O PULSE FF não controla nem confirma esses envios.</p>
+<button id="copyuid" type="button" style="background:#233c53;color:#d9fcf3;border:1px solid #42657b;margin:4px 0 10px">Copiar UID informado acima</button>
+<a href="https://fflikes.freefire.dev/" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;border:1px solid #49ab91;color:#061721;text-decoration:none;font-weight:800;padding:15px;border-radius:13px;background:#6cf0c4">Abrir FF Likes (serviço externo)</a>
+<div class="help">Cole seu UID no serviço externo, selecione BR e verifique o resultado dentro do Free Fire. Não compartilhe senhas do jogo.</div>
+</section><div class="footer">PULSE FF • Projeto independente, sem vínculo com a Garena.</div></main>
 <script>
 const form=document.getElementById('form'),statusEl=document.getElementById('status'),availability=document.getElementById('availability'),result=document.getElementById('result'),button=document.getElementById('send');
 function status(text,kind){statusEl.textContent=text;statusEl.className='status '+(kind||'');}
 async function health(){try{const r=await fetch('/api/health',{cache:'no-store'});const d=await r.json();if(!r.ok)throw Error();availability.textContent=d.configured?'API preparada para envio':'API aguardando credenciais';status(d.configured?'Integração ativa. Preencha UID e código.':'Site online. O envio real aguarda chave e código configurados no servidor.',d.configured?'ok':'');}catch{availability.textContent='Falha na verificação';status('Não foi possível verificar o servidor.','error');}}
 form.addEventListener('submit',async e=>{e.preventDefault();result.className='result';const uid=document.getElementById('uid').value.trim();const access=document.getElementById('access').value;if(!/^[0-9]{6,15}$/.test(uid)){status('UID inválido. Informe apenas números.','error');return;}button.disabled=true;button.textContent='Enviando solicitação...';status('Conectando ao provedor...');try{const r=await fetch('/api/likes',{method:'POST',headers:{'Content-Type':'application/json','x-site-token':access},body:JSON.stringify({uid,region:'BR'})});const d=await r.json();status(d.message||'Resposta recebida.',d.status==='success'?'ok':r.ok?'':'error');if(d.status==='success'){result.textContent='UID: '+d.uid+'\nJogador: '+(d.nickname||'Não informado')+'\nLikes informados pela API: +'+d.added+'\nAntes: '+(d.before??'indisponível')+'\nDepois: '+(d.after??'indisponível')+'\nConfira o resultado dentro do jogo.';result.className='result show';}}catch{status('Falha de conexão. Tente novamente.','error');}finally{button.disabled=false;button.textContent='⚡ ENVIAR LIKES';}});
+document.getElementById('copyuid').addEventListener('click',async()=>{const uid=document.getElementById('uid').value.trim();if(!/^[0-9]{6,15}$/.test(uid)){status('Digite seu UID acima antes de copiar.','error');document.getElementById('uid').focus();return;}try{await navigator.clipboard.writeText(uid);status('UID copiado. Abra o serviço externo e cole seu ID.','ok');}catch{status('Não foi possível copiar automaticamente. Selecione e copie o UID manualmente.','error');}});
 health();
 </script></body></html>
