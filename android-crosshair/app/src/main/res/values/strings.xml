@@ -1,4 +1,3 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="service_description">Permite disparar gestos de toque configurados pelo operador, ao tocar no botão flutuante. Não lê conteúdo da tela.</string>
+    <string name="service_description">Exibe o botão TRICK movível e travável e envia uma puxada vertical única ao toque, sem ler tela, alvos ou memória de outros aplicativos.</string>
 </resources>
