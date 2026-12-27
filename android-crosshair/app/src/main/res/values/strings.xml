@@ -1,3 +1,3 @@
 <resources>
-    <string name="service_description">Exibe o botão TRICK movível e travável e envia uma puxada vertical única ao toque, sem ler tela, alvos ou memória de outros aplicativos.</string>
+    <string name="service_description">Mostra um botão redondo que pode ser posicionado sobre um controle e travado. Ao pressionar, injeta um toque com movimento vertical crescente e sustentação, sem leitura de outros aplicativos.</string>
 </resources>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application android:allowBackup="false"
-        android:label="Trick Lock V3"
+        android:label="Trick Lock V4"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity android:name="com.pulseff.mira.MainActivity" android:exported="true">
@@ -11,7 +11,7 @@
             </intent-filter>
         </activity>
         <service android:name="com.pulseff.mira.GestureService"
-            android:label="Trick Lock V3"
+            android:label="Trick Lock V4"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
             android:exported="true">
             <intent-filter>

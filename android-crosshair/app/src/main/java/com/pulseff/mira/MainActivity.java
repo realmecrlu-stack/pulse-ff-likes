@@ -15,116 +15,144 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 
 public final class MainActivity extends Activity {
-    private static final String PREFS = "trick_lock_v3";
-    private SharedPreferences config;
-    private LinearLayout panel;
-    private TextView lockStatus;
+    private static final String PREF = "trick_lock_v3";
+    private SharedPreferences prefs;
+    private LinearLayout column;
+    private TextView status;
+    private TextView diagnostics;
+    private Button toggleMode;
 
     private int dp(float x) {
-        return (int)(x * getResources().getDisplayMetrics().density + .5f);
+        return (int)(getResources().getDisplayMetrics().density*x+.5f);
     }
 
-    @Override public void onCreate(Bundle state) {
-        super.onCreate(state);
-        config = getSharedPreferences(PREFS, MODE_PRIVATE);
+    @Override public void onCreate(Bundle savedState) {
+        super.onCreate(savedState);
+        prefs = getSharedPreferences(PREF, MODE_PRIVATE);
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
-        scroll.setBackgroundColor(0xff0d1723);
-        panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(20), dp(25), dp(20), dp(36));
-        scroll.addView(panel);
+        scroll.setBackgroundColor(0xff08151b);
+        column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.setPadding(dp(20), dp(22), dp(20), dp(28));
+        scroll.addView(column);
 
-        label("TRICK LOCK V3", 29, 0xff6ef3b8);
-        label("Realme C75 4G  |  Android 16  |  Sem root", 13, 0xffaac4d2);
-        label("Posicione o botão TRICK em cima do botão de tiro. Segure TRICK por 0,6 segundo para travar ou destravar. Travado, um toque faz uma única puxada.", 16, Color.WHITE);
-        label("Limite de subida e desaceleração mantêm a trajetória vertical. O aplicativo não identifica a cabeça dos inimigos.", 14, 0xffcedfe9);
+        addLabel("TRICK  V4", 32, 0xff74f7b1);
+        addLabel("BOTÃO REDONDO  •  SEM ROOT  •  ANDROID 16", 12, 0xffadd9cc);
+        addLabel("Mudança principal: ao PRESSIONAR o TRICK travado, o gesto começa imediatamente. Segurar o TRICK não destrava mais.", 16, Color.WHITE);
+        addLabel("O gesto mantém o tiro no ponto escolhido, arrasta para cima e segura no topo. Não tem correção para baixo nem oscilação lateral.", 14, 0xffd6e6ef);
 
-        slider("Limite da puxada", "drag_px", 42, 12, 125, " px");
-        slider("Duração suave", "duration_ms", 180, 120, 350, " ms");
-        slider("Intervalo entre toques", "cooldown_ms", 550, 250, 1500, " ms");
-
-        lockStatus = label("", 15, 0xff9fe8cd);
-        updateLockStatus();
-        Button lock = button("TRAVAR / DESTRAVAR TRICK");
+        status = addLabel("", 15, 0xff89ffb8);
+        Button lock = actionButton("TRAVAR / DESTRAVAR POSIÇÃO");
         lock.setOnClickListener(v -> {
-            boolean stateNow = !config.getBoolean("locked", false);
-            config.edit().putBoolean("locked", stateNow).apply();
-            updateLockStatus();
+            boolean next = !prefs.getBoolean("locked", false);
+            prefs.edit().putBoolean("locked", next).apply();
+            refresh();
+        });
+        addLabel("TRICK laranja: arraste em cima do tiro. Depois volte aqui e TRAVE. TRICK verde: toque e execute.", 13, 0xffa9c4d4);
+
+        slider("Subida máxima (calibre por distância)", "drag_px",
+            46, 8, 160, " px");
+        slider("Duração da puxada", "duration_ms", 185, 90, 450, " ms");
+        slider("Segurar no topo", "hold_ms", 280, 50, 950, " ms");
+        slider("Intervalo entre ativações", "cooldown_ms", 520, 200, 1800, " ms");
+
+        toggleMode = actionButton("");
+        toggleMode.setOnClickListener(v -> {
+            boolean next = !prefs.getBoolean("simple_mode", false);
+            prefs.edit().putBoolean("simple_mode", next).apply();
+            refresh();
         });
 
-        Button restore = button("RESTAURAR PUXADA ESTÁVEL");
-        restore.setOnClickListener(v -> {
-            config.edit().putInt("drag_px", 42)
-                .putInt("duration_ms", 180)
-                .putInt("cooldown_ms", 550).apply();
+        Button reset = actionButton("RESTAURAR AJUSTES ESTÁVEIS");
+        reset.setOnClickListener(v -> {
+            prefs.edit().putInt("drag_px", 46)
+                .putInt("duration_ms", 185).putInt("hold_ms", 280)
+                .putInt("cooldown_ms", 520).putBoolean("simple_mode", false)
+                .apply();
             recreate();
         });
 
-        Button access = button("ATIVAR BOTÃO TRICK");
-        access.setOnClickListener(v -> startActivity(
+        Button permission = actionButton("ATIVAR / VERIFICAR ACESSIBILIDADE");
+        permission.setOnClickListener(v -> startActivity(
             new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
 
-        label("PASSO 1: toque em ATIVAR BOTÃO TRICK e habilite o serviço Trick Lock V3 em Acessibilidade.", 14, 0xffb9cadb);
-        label("PASSO 2: abra Free Fire, arraste TRICK até cobrir o botão de tiro e segure para travar.", 14, 0xffb9cadb);
-        label("PASSO 3: toque no TRICK travado. O controle fica na posição salva, inclusive após voltar ao jogo.", 14, 0xffb9cadb);
-        label("Dica: comece com 42 px, teste em treino e reduza o limite se ultrapassar o ponto desejado. Não há rastreamento de alvos ou correção da mira após o gesto.", 13, 0xff94a9bb);
+        diagnostics = addLabel("", 13, 0xff94d5ed);
+        Button refresh = actionButton("ATUALIZAR DIAGNÓSTICO");
+        refresh.setOnClickListener(v -> refresh());
+
+        addLabel("1. Ative Trick Lock V4 na acessibilidade. Se usou V3, desative e reative o serviço depois de instalar.", 14, Color.WHITE);
+        addLabel("2. Abra o treino do Free Fire, arraste o círculo laranja sobre o centro exato do seu botão de tiro.", 14, Color.WHITE);
+        addLabel("3. Volte à tela do app e toque TRAVAR. O círculo fica verde na posição salva.", 14, Color.WHITE);
+        addLabel("4. Toque no TRICK verde: envia toque de tiro, subida suave e sustentação. Se o jogo só reconhecer um toque, troque para MODO SIMPLES.", 14, Color.WHITE);
+        addLabel("A subida é um limite fixo, não um travamento de cabeça. Sem identificação do alvo não há garantia de HS ou de compensação do recuo próprio da arma.", 13, 0xffb0becd);
+
         setContentView(scroll);
+        refresh();
     }
 
-    private void updateLockStatus() {
-        if (lockStatus != null) lockStatus.setText(
-            "TRICK: " + (config.getBoolean("locked", false) ? "TRAVADO" : "LIVRE PARA ARRASTAR"));
+    private TextView addLabel(String text, int fontSize, int color) {
+        TextView v = new TextView(this);
+        v.setText(text);
+        v.setTextSize(fontSize);
+        v.setTextColor(color);
+        v.setPadding(0,dp(7),0,dp(9));
+        column.addView(v);
+        return v;
+    }
+
+    private Button actionButton(String text) {
+        Button b = new Button(this);
+        b.setText(text);
+        b.setAllCaps(false);
+        b.setTextColor(Color.WHITE);
+        b.setTextSize(14);
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(0xff1c5848);
+        background.setCornerRadius(dp(13));
+        background.setStroke(dp(1), 0xff74f7b1);
+        b.setBackground(background);
+        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-1,dp(52));
+        l.setMargins(0,dp(7),0,dp(6));
+        column.addView(b,l);
+        return b;
+    }
+
+    private void slider(String title, String key, int defaultValue,
+                        int min, int max, String suffix) {
+        TextView info = addLabel("", 15, 0xffe2eaf2);
+        int current = Math.max(min,Math.min(max,prefs.getInt(key,defaultValue)));
+        info.setText(title+": "+current+suffix);
+        SeekBar bar = new SeekBar(this);
+        bar.setMax(max-min);
+        bar.setProgress(current-min);
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar seekBar, int progress,
+                                                     boolean user) {
+                int actual = progress + min;
+                info.setText(title+": "+actual+suffix);
+                if (user) prefs.edit().putInt(key,actual).apply();
+            }
+            @Override public void onStartTrackingTouch(SeekBar seekBar) { }
+            @Override public void onStopTrackingTouch(SeekBar seekBar) { }
+        });
+        column.addView(bar);
+    }
+
+    private void refresh() {
+        if (status == null) return;
+        status.setText(prefs.getBoolean("locked",false)
+            ? "TRICK TRAVADO  ● VERDE" : "TRICK SOLTO  ● LARANJA");
+        toggleMode.setText(prefs.getBoolean("simple_mode",false)
+            ? "MODO: GESTO SIMPLES (toque + arrasto)"
+            : "MODO: PRESSÃO + ARRASTO + SEGURAR");
+        diagnostics.setText("Gestos iniciados: "+prefs.getInt("attempts",0)+
+            "   •   Concluídos: "+prefs.getInt("completed",0)+
+            "   •   Cancelados: "+prefs.getInt("cancelled",0));
     }
 
     @Override protected void onResume() {
         super.onResume();
-        updateLockStatus();
-    }
-
-    private TextView label(String message, int size, int color) {
-        TextView label = new TextView(this);
-        label.setText(message);
-        label.setTextColor(color);
-        label.setTextSize(size);
-        label.setGravity(Gravity.START);
-        label.setPadding(0, dp(9), 0, dp(12));
-        panel.addView(label);
-        return label;
-    }
-
-    private Button button(String name) {
-        Button button = new Button(this);
-        button.setText(name);
-        button.setAllCaps(false);
-        button.setTextColor(Color.WHITE);
-        GradientDrawable shape = new GradientDrawable();
-        shape.setColor(0xff205345);
-        shape.setCornerRadius(dp(12));
-        shape.setStroke(dp(1), 0xff62eeb3);
-        button.setBackground(shape);
-        LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(-1, dp(52));
-        layout.setMargins(0, dp(9), 0, dp(9));
-        panel.addView(button, layout);
-        return button;
-    }
-
-    private void slider(String name, String key, int def, int min, int max, String unit) {
-        TextView text = label("", 15, Color.WHITE);
-        int value = Math.min(max, Math.max(min, config.getInt(key, def)));
-        text.setText(name + ": " + value + unit);
-        SeekBar seek = new SeekBar(this);
-        seek.setMax(max-min);
-        seek.setProgress(value-min);
-        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
-                int next = progress+min;
-                text.setText(name + ": " + next + unit);
-                if (fromUser) config.edit().putInt(key, next).apply();
-            }
-            @Override public void onStartTrackingTouch(SeekBar bar) { }
-            @Override public void onStopTrackingTouch(SeekBar bar) { }
-        });
-        panel.addView(seek);
+        if (prefs != null) refresh();
     }
 }
