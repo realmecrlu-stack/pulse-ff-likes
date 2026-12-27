@@ -1,0 +1,1 @@
+Abra esta pasta no AIDE Pro. Edite src/.../UiTheme.java (cores), OverlayService.java (menu) e assets/ffmax_profile.json (perfil inicial). ABI ARM64 em jni/Application.mk. Nao contem hooks reais no jogo.

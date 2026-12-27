@@ -1,0 +1,19 @@
+{
+  "description": "ATUALIZE SOMENTE ESTE JSON quando houver RVAs conhecidos; offsets nao garantem hooks nem funcionamento futuro",
+  "package_name": "com.dts.freefiremax",
+  "version": "2.135.1",
+  "abi": "arm64-v8a",
+  "libil2cpp_sha256": "aa4e4fee087416c7ced444c169892bb90a8ecfa35db661b36af8f1d20c245c2f",
+  "native_rvas": {
+    "actor_update": "0x0",
+    "player_get_head": "0x0",
+    "player_get_team": "0x0",
+    "camera_get": "0x0",
+    "aim_rotation_set": "0x0"
+  },
+  "tokens_reference_only": {
+    "Player.GetHeadTF": "0x06037EB3",
+    "CameraControllerManager.get_GameCamera": "0x06039551"
+  },
+  "notes": "Tokens e RVA sao diferentes. Zero significa nao mapeado. Sem game-hook nesta entrega."
+}
