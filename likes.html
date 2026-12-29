@@ -8,25 +8,25 @@
 <div class="aurora"></div>
 <main class="shell">
 <header class="top"><div class="mark">♥ <span>PULSE FF</span> <small>PRIVADO</small></div><button id="logout" class="link" type="button">Sair ↗</button></header>
-<section class="hero"><span class="caps">LIKES PARA FREE FIRE MAX · BR</span><h1>Likes no perfil.<br><em>Do seu jeito.</em></h1><p>Escolha a quantidade, informe seu UID e decida se quer um envio agora ou a programação diária.</p></section>
+<section class="hero"><span class="caps">LIKES PARA FREE FIRE MAX · BR</span><h1>Likes no perfil.<br><em>Do seu jeito.</em></h1><p>Informe seu UID e veja a opção gratuita disponível. Para receber likes diariamente, volte ao site e faça a solicitação a cada dia.</p></section>
 <div class="layout">
 <section class="card editor">
-<div class="step"><span class="num">01</span><div><h2>Quantidade de likes</h2><p>Pacotes oferecidos pela integração: 100 ou 200 por pedido.</p></div></div>
+<div class="step"><span class="num">01</span><div><h2>Quantidade de likes</h2><p>Quantidade desejada (o serviço gratuito decide quantos consegue entregar).</p></div></div>
 <label for="quantity">QUANTIDADE</label>
-<input id="quantity" type="number" inputmode="numeric" min="100" max="200" step="100" value="100" required>
+<input id="quantity" type="number" inputmode="numeric" min="1" max="1000" step="1" value="100" required>
 <div class="step second"><span class="num">02</span><div><h2>ID da sua conta</h2><p>UID do Free Fire MAX, servidor Brasil.</p></div></div>
 <label for="uid">UID DO JOGADOR</label>
 <input id="uid" type="text" inputmode="numeric" pattern="[0-9]{6,15}" maxlength="15" autocomplete="off" placeholder="Digite seu ID (6 a 15 números)">
 <div class="step second"><span class="num">03</span><div><h2>Como enviar?</h2><p>Escolha apenas uma das opções.</p></div></div>
 <div class="modepicker" role="radiogroup" aria-label="Frequência">
 <label class="mode"><input type="radio" name="mode" value="today" checked><span><strong>⚡ Só hoje</strong><small>Uma solicitação agora</small></span></label>
-<label class="mode"><input type="radio" name="mode" value="daily"><span><strong>↻ Diariamente</strong><small>Solicitação de agendamento por até 365 dias</small></span></label>
+<label class="mode"><input type="radio" name="mode" value="daily"><span><strong>↻ Diariamente</strong><small>Lembrete para voltar e solicitar diariamente</small></span></label>
 </div>
-<div id="dailyInfo" class="dailyinfo hidden"><p><b>Agendamento diário:</b> o provedor define os horários no fuso Asia/Dhaka, não uma hora aleatória entre 00h e 06h de Brasília. A criação pode consumir créditos de todos os dias antecipadamente.</p><label class="approve"><input id="approved" type="checkbox"> <span>Entendi que o pedido diário pode gerar cobrança de créditos para até 365 dias.</span></label></div>
-<div id="apiState" class="apistate" aria-live="polite">Consultando a disponibilidade da API…</div>
-<button id="send" type="button" class="primary send"><span class="power">♥</span><span><b>ENVIAR LIKES</b><small>SOLICITAÇÃO AO PROVEDOR</small></span><span class="arrow">↗</span></button>
+<div id="dailyInfo" class="dailyinfo hidden"><p><b>Modalidade gratuita:</b> a solicitação precisa ser confirmada no site externo todos os dias. Este painel não envia likes automaticamente, nem define horário ou quantidade efetivamente recebida.</p></div>
+<div id="apiState" class="apistate" aria-live="polite">Opção gratuita disponível. Não requer chave de API.</div>
+<button id="send" type="button" class="primary send"><span class="power">♥</span><span><b>ABRIR ENVIO GRÁTIS</b><small>COPIAR UID E CONTINUAR NO PROVEDOR</small></span><span class="arrow">↗</span></button>
 <div class="status" id="result" role="status" aria-live="polite"></div>
-<p class="footnote">O site não utiliza senha ou token da Garena. A contagem final deve ser confirmada dentro do jogo.</p>
+<p class="footnote">O serviço gratuito pode exigir passos manuais, publicidade ou limites diários. Não informe senha ou token da Garena. Confirme o resultado no jogo.</p>
 </section>
 <aside class="card preview">
 <span class="caps">PAINEL DE CONTROLE</span>
@@ -35,8 +35,8 @@
 <span class="caps">UID SELECIONADO</span><p id="showUid" class="bigvalue">Nenhum</p>
 <span class="caps">LIKES POR ENVIO</span><p id="showCount" class="bigvalue">100</p>
 <span class="caps">FREQUÊNCIA</span><p id="showMode" class="bigvalue">Só hoje</p>
-<div class="verse">Enviar um pedido não garante a entrega. O histórico do provedor e a conta no jogo precisam confirmar os likes.<small>AGENDAMENTO GERENCIADO PELO PROVEDOR</small></div>
+<div class="verse">Serviços gratuitos podem não atender à quantidade desejada e não permitem configurar entrega automática pelo nosso painel.<small>ENVIO GRÁTIS · CONFIRMAÇÃO MANUAL</small></div>
 </aside></div>
-<footer>PAINEL PRIVADO · SERVIÇO INDEPENDENTE DA GARENA</footer>
+<footer>PAINEL PRIVADO · OPÇÃO GRATUITA EXTERNA · NÃO OFICIAL</footer>
 </main>
 </body></html>
