@@ -168,6 +168,22 @@ async function serve(req,res){
 const serverPort=Number(process.env.PORT||10000);
 http.createServer((req,res)=>{serve(req,res).catch(()=>reply(res,500,{error:"Erro inesperado"}))}).listen(serverPort,"0.0.0.0",()=>{
  console.log("Free guest like API ready");
+ if(process.env.DIAG_GUEST_LEVEL==="1"){
+   setTimeout(async()=>{
+     try{
+       await guestReady();
+       const guest=getSavedGuest();
+       const reader=new FreeFireAPI("BR");
+       await reader.login(guest.uid,guest.password);
+       const profile=await reader.getPlayerProfile(guest.uid);
+       const info=profile?.basicinfo||{};
+       console.log("[Sender diagnostic]",JSON.stringify({
+         level:info.level??null,region:info.region??null,accountType:"new-guest",
+         note:"LikeProfile HTTP 200 does not verify game-side like count"
+       }));
+     }catch(e){console.log("[Sender diagnostic] failed",String(e?.message||e).slice(0,180));}
+   },3000);
+ }
  const uid=process.env.LIKE_SMOKE_UID;
  if(/^\d{6,15}$/.test(uid||"") && key){
    setTimeout(async()=>{
