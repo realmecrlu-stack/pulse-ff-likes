@@ -11,9 +11,9 @@
 <section class="hero"><span class="caps">LIKES PARA FREE FIRE MAX · BR</span><h1>Likes no perfil.<br><em>Do seu jeito.</em></h1><p>Seu UID vai diretamente para nossa API de likes, sem abrir outro site. A quantidade entregue depende das contas convidadas disponíveis.</p></section>
 <div class="layout">
 <section class="card editor">
-<div class="step"><span class="num">01</span><div><h2>Quantidade de likes</h2><p>Quantidade desejada. A API gratuita começa com 1 conta convidada, portanto pode entregar apenas 1 like por tentativa.</p></div></div>
+<div class="step"><span class="num">01</span><div><h2>Quantidade de likes</h2><p>Etapa de teste: 1 like. Mais de 200 só será liberado depois de confirmar um envio real.</p></div></div>
 <label for="quantity">QUANTIDADE</label>
-<input id="quantity" type="number" inputmode="numeric" min="1" max="100" step="1" value="1" required>
+<input id="quantity" type="number" inputmode="numeric" min="1" max="1" step="1" value="1" readonly aria-label="Quantidade de teste: 1 like">
 <div class="step second"><span class="num">02</span><div><h2>ID da sua conta</h2><p>UID do Free Fire MAX, servidor Brasil.</p></div></div>
 <label for="uid">UID DO JOGADOR</label>
 <input id="uid" type="text" inputmode="numeric" pattern="[0-9]{6,15}" maxlength="15" autocomplete="off" placeholder="Digite seu ID (6 a 15 números)">
@@ -35,7 +35,7 @@
 <span class="caps">UID SELECIONADO</span><p id="showUid" class="bigvalue">Nenhum</p>
 <span class="caps">LIKES POR ENVIO</span><p id="showCount" class="bigvalue">100</p>
 <span class="caps">FREQUÊNCIA</span><p id="showMode" class="bigvalue">Só hoje</p>
-<div class="verse">Nossa API usa contas convidadas próprias e informa quantas tentativas o endpoint aceitou. Sem conjunto de contas, não é possível entregar 100 likes por dia.<small>API PRÓPRIA · RESULTADO TÉCNICO</small></div>
+<div class="verse">Teste de autenticação com uma conta convidada. Se a entrega funcionar e for confirmada no jogo, podemos avaliar expansão da capacidade; até lá, sem lotes de 200 contas.<small>API PRÓPRIA · RESULTADO TÉCNICO</small></div>
 </aside></div>
 <footer>PAINEL PRIVADO · API GRATUITA PRÓPRIA · NÃO OFICIAL</footer>
 </main>
