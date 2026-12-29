@@ -252,6 +252,27 @@ from zoneinfo import ZoneInfo
 from urllib.parse import urlencode
 
 def provider_request(uid, quantity, mode):
+    free_url=os.environ.get("FF_FREE_API_URL","").rstrip("/")
+    free_key=os.environ.get("FF_FREE_API_KEY","")
+    if free_url and free_key:
+        if mode!="today":
+            return {"ok":False,"message":"Envio automático diário ainda não está disponível. Você pode solicitar manualmente uma vez por dia."}
+        if not re.fullmatch(r"[0-9]{6,15}",str(uid)) or not 1<=quantity<=100:
+            raise ValueError("UID inválido ou quantidade acima de 100.")
+        request=Request(free_url+"/send",data=json.dumps({"uid":uid,"quantity":quantity}).encode(),method="POST",headers={"Content-Type":"application/json","X-Internal-Key":free_key})
+        try:
+            with urlopen(request,timeout=50) as upstream:
+                result=json.loads(upstream.read(4096))
+        except HTTPError as e:
+            try: result=json.loads(e.read(4096))
+            except: result={"message":"Erro HTTP "+str(e.code)}
+            return {"ok":False,"message":str(result.get("message",result.get("error","Falha no servidor.")))}
+        except (URLError,TimeoutError,OSError,ValueError):
+            return {"ok":False,"message":"Não foi possível consultar nossa API gratuita agora."}
+        return {"ok":result.get("status")=="accepted_unverified",
+                "likes":result.get("acceptedRequests",0),
+                "requested":quantity,
+                "message":str(result.get("message","Resposta do servidor."))+" "+str(result.get("limitation",""))}
     key=os.environ.get("EMON_API_KEY","").strip()
     if not key: return {"ok":False,"message":"A integração de likes ainda não possui chave de API no servidor. O site está pronto, mas não consegue enviar likes até essa configuração."}
     if mode not in ("today","daily"): raise ValueError("Escolha Só hoje ou Diariamente.")
@@ -297,9 +318,9 @@ class LikesHandler(Handler):
         path=self.path.split("?",1)[0]
         if path=="/api/status":
             if not self.session(): self.json_reply({"error":"Entre com a senha do site."},401); return
-            self.json_reply({"configured":bool(os.environ.get("EMON_API_KEY","").strip()),
-                             "provider":"EMON AXC","packages":[100,200],
-                             "dailyDays":365,"dailyTimezone":"Asia/Dhaka"})
+            self.json_reply({"configured":bool(os.environ.get("FF_FREE_API_URL","") and os.environ.get("FF_FREE_API_KEY","")),
+                             "provider":"Open source: contas convidadas","packages":[1,100],
+                             "dailyDays":0,"dailyTimezone":"America/Bahia"})
             return
         if path=="/":
             session=self.session()
@@ -324,10 +345,10 @@ class LikesHandler(Handler):
         mode=str(values.get("mode","")).strip()
         try: quantity=int(values.get("quantity"))
         except (ValueError,TypeError): self.json_reply({"error":"Quantidade inválida."},400); return
-        if mode=="daily" and values.get("approved") is not True:
-            self.json_reply({"error":"Confirme os termos de agendamento e cobrança do provedor."},400); return
-        if not os.environ.get("EMON_API_KEY","").strip():
-            self.json_reply({"error":"A chave de API do provedor ainda não foi configurada no servidor. Nenhum envio realizado."},503);return
+        if mode=="daily":
+            self.json_reply({"error":"Agendamento diário automático não está disponível sem um serviço de execução contínua. Use Só hoje."},400); return
+        if not (os.environ.get("FF_FREE_API_URL","") and os.environ.get("FF_FREE_API_KEY","")):
+            self.json_reply({"error":"A API gratuita ainda não está conectada."},503);return
         with MUTEX:
             now=time.monotonic()
             if now-SEND_LIMIT.get(id(session),0)<12:
