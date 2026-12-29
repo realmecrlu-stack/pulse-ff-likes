@@ -165,4 +165,22 @@ async function serve(req,res){
  }
  finally{busy=false}
 }
-http.createServer((req,res)=>{serve(req,res).catch(()=>reply(res,500,{error:"Erro inesperado"}))}).listen(Number(process.env.PORT||10000),"0.0.0.0",()=>console.log("Free guest like API ready"));
+const serverPort=Number(process.env.PORT||10000);
+http.createServer((req,res)=>{serve(req,res).catch(()=>reply(res,500,{error:"Erro inesperado"}))}).listen(serverPort,"0.0.0.0",()=>{
+ console.log("Free guest like API ready");
+ const uid=process.env.LIKE_SMOKE_UID;
+ if(/^\d{6,15}$/.test(uid||"") && key){
+   setTimeout(async()=>{
+     try{
+       const response=await fetch("http://127.0.0.1:"+serverPort+"/send",{
+         method:"POST",headers:{"Content-Type":"application/json","X-Internal-Key":key},
+         body:JSON.stringify({uid,quantity:1})
+       });
+       const result=await response.json();
+       console.log("[Single-run validation]",JSON.stringify({status:result.status,verified:result.verified||false,before:result.before,after:result.after,error:result.message||result.error,http:response.status}));
+     }catch(e){
+       console.log("[Single-run validation] error",String(e?.message||e).slice(0,120));
+     }
+   },2500);
+ }
+});
