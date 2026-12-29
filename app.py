@@ -261,7 +261,7 @@ def provider_request(uid, quantity, mode):
             raise ValueError("UID inválido ou quantidade acima de 100.")
         request=Request(free_url+"/send",data=json.dumps({"uid":uid,"quantity":quantity}).encode(),method="POST",headers={"Content-Type":"application/json","X-Internal-Key":free_key})
         try:
-            with urlopen(request,timeout=50) as upstream:
+            with urlopen(request,timeout=105) as upstream:
                 result=json.loads(upstream.read(4096))
         except HTTPError as e:
             try: result=json.loads(e.read(4096))
@@ -269,10 +269,13 @@ def provider_request(uid, quantity, mode):
             return {"ok":False,"message":str(result.get("message",result.get("error","Falha no servidor.")))}
         except (URLError,TimeoutError,OSError,ValueError):
             return {"ok":False,"message":"Não foi possível consultar nossa API gratuita agora."}
-        return {"ok":result.get("status")=="accepted_unverified",
-                "likes":result.get("acceptedRequests",0),
+        return {"ok":result.get("status")=="verified" and bool(result.get("verified")),
+                "likes":result.get("verifiedLikes",0),
+                "transportAccepted":result.get("transportAccepted",0),
+                "before":result.get("before"),
+                "after":result.get("after"),
                 "requested":quantity,
-                "message":str(result.get("message","Resposta do servidor."))+" "+str(result.get("limitation",""))}
+                "message":str(result.get("message","Resposta do servidor."))}
     key=os.environ.get("EMON_API_KEY","").strip()
     if not key: return {"ok":False,"message":"A integração de likes ainda não possui chave de API no servidor. O site está pronto, mas não consegue enviar likes até essa configuração."}
     if mode not in ("today","daily"): raise ValueError("Escolha Só hoje ou Diariamente.")
