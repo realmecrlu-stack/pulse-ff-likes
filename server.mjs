@@ -4,6 +4,37 @@ import fs from "node:fs";
 import path from "node:path";
 import { FreeFireAPI, LikeAPI } from "@wyzro/freefire-apis";
 
+
+// A versão upstream codifica o UID como bytes de uma string (wire type 2).
+// O schema real de LikeProfile exige uint64 no campo 1 (wire type 0).
+// Corrigimos a codificação sem tocar no restante da autenticação.
+function pbVarint(value){
+  let n=BigInt(value);
+  if(n<0n || n>18446744073709551615n)throw Error("UID fora da faixa uint64");
+  const output=[];
+  do{
+    let b=Number(n&127n);
+    n >>= 7n;
+    if(n>0n)b|=128;
+    output.push(b);
+  }while(n>0n);
+  return Buffer.from(output);
+}
+function correctLikePayload(targetUid,region) {
+  if(!/^\d{6,15}$/.test(String(targetUid))) throw Error("UID inválido");
+  if(!/^[A-Z]{2,4}$/.test(region)) throw Error("Região inválida");
+  const reg=Buffer.from(region,"utf8");
+  const body=Buffer.concat([Buffer.from([0x08]),pbVarint(targetUid),Buffer.from([0x12]),pbVarint(reg.length),reg]);
+  const settings=fs.readFileSync(path.resolve("node_modules/@wyzro/freefire-apis/config/settings.yaml"),"utf8");
+  const aesKey=settings.match(/^AE_MAIN_KEY:\s*"([^"]+)"/m)?.[1];
+  const aesIv=settings.match(/^AE_MAIN_IV:\s*"([^"]+)"/m)?.[1];
+  if(!aesKey||!aesIv)throw Error("Chave AES indisponível");
+  const cipher=crypto.createCipheriv("aes-128-cbc",Buffer.from(aesKey),Buffer.from(aesIv));
+  return Buffer.concat([cipher.update(body),cipher.final()]);
+}
+LikeAPI.prototype._createLikePayload=correctLikePayload;
+console.log("[Protocol] LikeProfile uint64 wire-format patch enabled");
+
 const key=process.env.INTERNAL_API_KEY||"";
 const credentialPath=path.resolve("node_modules/@wyzro/freefire-apis/config/credentials/BR.yaml");
 const guestPath=path.resolve("runtime-guest.json");
