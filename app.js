@@ -11,7 +11,7 @@ function refresh(){
  $("showUid").textContent=uid.value.trim()||"Nenhum";
  $("showCount").textContent=quantity.value||"—";
  $("showMode").textContent=mode()==="today"?"Só hoje":"Diariamente (indisponível)";
- send.disabled=!connected || mode()!=="today" || !/^[0-9]{6,15}$/.test(uid.value.trim()) || !Number.isInteger(count)||count<1||count>100;
+ send.disabled=!connected || mode()!=="today" || !/^[0-9]{6,15}$/.test(uid.value.trim()) || !Number.isInteger(count)||count<1||count>1;
 }
 function status(message,error=false){output.textContent=message;output.className="status "+(error?"error":"warn");}
 async function check(){
