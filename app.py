@@ -322,7 +322,9 @@ class LikesHandler(Handler):
         if path=="/api/status":
             if not self.session(): self.json_reply({"error":"Entre com a senha do site."},401); return
             self.json_reply({"configured":bool(os.environ.get("FF_FREE_API_URL","") and os.environ.get("FF_FREE_API_KEY","")),
-                             "provider":"Open source: contas convidadas","packages":[1,100],
+                             "provider":"Open source: contas convidadas","packages":[1],
+                             "sendingEnabled":os.environ.get("FF_LIKES_SEND_ENABLED")=="1",
+                             "lastVerifiedDelivery":False,
                              "dailyDays":0,"dailyTimezone":"America/Bahia"})
             return
         if path=="/":
@@ -363,6 +365,8 @@ class LikesHandler(Handler):
             self.json_reply({"ok":result.get("ok",False),"likes":result.get("likes"),"nickname":result.get("nickname"),"uid":result.get("uid")})
             return
         if path!="/api/likes": return super().do_POST()
+        if os.environ.get("FF_LIKES_SEND_ENABLED")!="1":
+            self.json_reply({"error":"Envios pausados: o último teste confirmou 0 likes adicionados. O servidor respondeu HTTP 200, mas o contador não aumentou."},503); return
         session=self.session()
         if not session: self.json_reply({"error":"Entre com a senha do site."},401); return
         if not hmac.compare_digest(session["csrf"],self.headers.get("X-CSRF-Token","")):
