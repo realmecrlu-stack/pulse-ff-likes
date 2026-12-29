@@ -1,42 +1,45 @@
-(() => {
+(()=>{
 "use strict";
 const $=id=>document.getElementById(id);
-const uid=$("uid"), quantity=$("quantity"), send=$("send"), res=$("result");
+const uid=$("uid"),quantity=$("quantity"),send=$("send"),output=$("result");
+const csrf=document.querySelector('meta[name="csrf-token"]').content;
+let connected=false;
 const mode=()=>document.querySelector('input[name="mode"]:checked').value;
-const validUid=()=>/^[0-9]{6,15}$/.test(uid.value.trim());
 function refresh(){
+ const count=Number(quantity.value);
  $("dailyInfo").classList.toggle("hidden",mode()!=="daily");
  $("showUid").textContent=uid.value.trim()||"Nenhum";
  $("showCount").textContent=quantity.value||"—";
- $("showMode").textContent=mode()==="today"?"Só hoje":"Diariamente (manual)";
- send.disabled=!validUid() || !(+quantity.value>=1&&+quantity.value<=1000);
+ $("showMode").textContent=mode()==="today"?"Só hoje":"Diariamente (indisponível)";
+ send.disabled=!connected || mode()!=="today" || !/^[0-9]{6,15}$/.test(uid.value.trim()) || !Number.isInteger(count)||count<1||count>100;
 }
-function showStatus(message,error=false){res.textContent=message;res.className="status "+(error?"error":"warn");}
+function status(message,error=false){output.textContent=message;output.className="status "+(error?"error":"warn");}
+async function check(){
+ try{
+  const r=await fetch("/api/status",{cache:"no-store"});
+  if(!r.ok)throw Error("Sessão expirada");
+  const data=await r.json();connected=!!data.configured;
+  $("apiState").textContent=connected?"● Nossa API de likes está conectada. Sem chave paga ou anúncio.":"● A API própria ainda não está conectada.";
+  $("apiState").classList.toggle("active",connected);
+ }catch(e){connected=false;$("apiState").textContent="A API não está respondendo no momento.";}
+ refresh();
+}
 [uid,quantity,...document.querySelectorAll('input[name="mode"]')].forEach(el=>el.addEventListener("input",refresh));
-send.addEventListener("click",()=>{
+send.addEventListener("click",async()=>{
  if(send.disabled)return;
- const id=uid.value.trim();
- // Abrir diretamente pela ação do usuário para evitar bloqueio de pop-up.
- const opened=window.open("https://fflikes.freefire.dev/pt","_blank","noopener,noreferrer");
- if(navigator.clipboard?.writeText){
-   navigator.clipboard.writeText(id).then(()=>showStatus(
-      "UID copiado: "+id+
-      "\nNo FF Likes, selecione BR, cole o UID, entre na opção gratuita e confirme o envio. "+
-      "O provedor define quantos likes entrega; "+quantity.value+" é apenas a quantidade desejada."+
-      (mode()==="daily"?"\nPara repetir gratuitamente, volte ao provedor a cada dia. Não há agendamento automático aqui.":"")
-   )).catch(()=>showStatus("Site gratuito aberto. Copie manualmente o UID "+id+" e selecione BR no provedor."));
- }else{
-   uid.focus();uid.select();
-   showStatus("Site gratuito aberto. Copie o UID selecionado e cole no provedor, selecionando BR.");
- }
- if(!opened)showStatus("Abra diretamente https://fflikes.freefire.dev/pt e cole o UID "+id+". Se necessário, permita novas abas.",false);
+ send.disabled=true;status("Solicitando um like pelo servidor próprio…");
+ const payload={uid:uid.value.trim(),quantity:Number(quantity.value),mode:"today"};
+ try{
+  const r=await fetch("/api/likes",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRF-Token":csrf},body:JSON.stringify(payload)});
+  const data=await r.json();
+  if(!r.ok || !data.ok)throw Error(data.error||data.message||"Falha no envio");
+  status((data.message||"Requisição concluída.")+"\nTentativas aceitas pelo endpoint: "+String(data.likes??0)+". Confirme o resultado no seu perfil.");
+ }catch(e){status(e.message||"Não foi possível concluir.",true)}
+ finally{refresh();}
 });
 $("logout").addEventListener("click",async()=>{
- const csrf=document.querySelector('meta[name="csrf-token"]').content;
- try{await fetch("/logout",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":csrf},body:"{}"});}catch{}
+ try{await fetch("/logout",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRF-Token":csrf},body:"{}"});}catch{}
  location.replace("/login");
 });
-$("apiState").textContent="● Alternativa gratuita: o serviço externo oferece envios manuais e recompensas diárias, sujeitos a anúncios, limites e disponibilidade.";
-$("apiState").classList.add("active");
-refresh();
+check();
 })();
