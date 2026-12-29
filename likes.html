@@ -25,8 +25,10 @@
 <div id="dailyInfo" class="dailyinfo hidden"><p><b>Modo diário:</b> a API gratuita ainda não tem execução automática confiável. Selecione “Só hoje” para fazer uma tentativa real.</p></div>
 <div id="apiState" class="apistate" aria-live="polite">Verificando nossa API gratuita…</div>
 <button id="send" type="button" class="primary send"><span class="power">♥</span><span><b>ENVIAR LIKES</b><small>TENTAR ENVIO PELA NOSSA API</small></span><span class="arrow">↗</span></button>
+<button id="inspect" type="button" class="link" style="width:100%;margin-top:14px;min-height:44px">Consultar likes atuais (sem enviar)</button>
 <div class="status" id="result" role="status" aria-live="polite"></div>
-<p class="footnote">Envio direto, sem publicidade ou chave paga. A conta convidada é registrada pelo servidor no primeiro pedido. A resposta HTTP não comprova a contagem final: confirme no jogo.</p>
+<div class="status" id="inspection" role="status" aria-live="polite"></div>
+<p class="footnote">Envio direto, sem publicidade ou chave paga. A conta convidada é registrada pelo servidor no primeiro pedido. O sistema só marca sucesso se a consulta do perfil indicar aumento do contador. Também é possível consultar sem enviar.</p>
 </section>
 <aside class="card preview">
 <span class="caps">PAINEL DE CONTROLE</span>
