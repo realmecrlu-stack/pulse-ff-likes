@@ -8,25 +8,25 @@
 <div class="aurora"></div>
 <main class="shell">
 <header class="top"><div class="mark">♥ <span>PULSE FF</span> <small>PRIVADO</small></div><button id="logout" class="link" type="button">Sair ↗</button></header>
-<section class="hero"><span class="caps">LIKES PARA FREE FIRE MAX · BR</span><h1>Likes no perfil.<br><em>Do seu jeito.</em></h1><p>Informe seu UID e veja a opção gratuita disponível. Para receber likes diariamente, volte ao site e faça a solicitação a cada dia.</p></section>
+<section class="hero"><span class="caps">LIKES PARA FREE FIRE MAX · BR</span><h1>Likes no perfil.<br><em>Do seu jeito.</em></h1><p>Seu UID vai diretamente para nossa API de likes, sem abrir outro site. A quantidade entregue depende das contas convidadas disponíveis.</p></section>
 <div class="layout">
 <section class="card editor">
-<div class="step"><span class="num">01</span><div><h2>Quantidade de likes</h2><p>Quantidade desejada (o serviço gratuito decide quantos consegue entregar).</p></div></div>
+<div class="step"><span class="num">01</span><div><h2>Quantidade de likes</h2><p>Quantidade desejada. A API gratuita começa com 1 conta convidada, portanto pode entregar apenas 1 like por tentativa.</p></div></div>
 <label for="quantity">QUANTIDADE</label>
-<input id="quantity" type="number" inputmode="numeric" min="1" max="1000" step="1" value="100" required>
+<input id="quantity" type="number" inputmode="numeric" min="1" max="100" step="1" value="1" required>
 <div class="step second"><span class="num">02</span><div><h2>ID da sua conta</h2><p>UID do Free Fire MAX, servidor Brasil.</p></div></div>
 <label for="uid">UID DO JOGADOR</label>
 <input id="uid" type="text" inputmode="numeric" pattern="[0-9]{6,15}" maxlength="15" autocomplete="off" placeholder="Digite seu ID (6 a 15 números)">
 <div class="step second"><span class="num">03</span><div><h2>Como enviar?</h2><p>Escolha apenas uma das opções.</p></div></div>
 <div class="modepicker" role="radiogroup" aria-label="Frequência">
 <label class="mode"><input type="radio" name="mode" value="today" checked><span><strong>⚡ Só hoje</strong><small>Uma solicitação agora</small></span></label>
-<label class="mode"><input type="radio" name="mode" value="daily"><span><strong>↻ Diariamente</strong><small>Lembrete para voltar e solicitar diariamente</small></span></label>
+<label class="mode"><input type="radio" name="mode" value="daily"><span><strong>↻ Diariamente</strong><small>Em desenvolvimento: sem agendamento automático</small></span></label>
 </div>
-<div id="dailyInfo" class="dailyinfo hidden"><p><b>Modalidade gratuita:</b> a solicitação precisa ser confirmada no site externo todos os dias. Este painel não envia likes automaticamente, nem define horário ou quantidade efetivamente recebida.</p></div>
-<div id="apiState" class="apistate" aria-live="polite">Opção gratuita disponível. Não requer chave de API.</div>
-<button id="send" type="button" class="primary send"><span class="power">♥</span><span><b>ABRIR ENVIO GRÁTIS</b><small>COPIAR UID E CONTINUAR NO PROVEDOR</small></span><span class="arrow">↗</span></button>
+<div id="dailyInfo" class="dailyinfo hidden"><p><b>Modo diário:</b> a API gratuita ainda não tem execução automática confiável. Selecione “Só hoje” para fazer uma tentativa real.</p></div>
+<div id="apiState" class="apistate" aria-live="polite">Verificando nossa API gratuita…</div>
+<button id="send" type="button" class="primary send"><span class="power">♥</span><span><b>ENVIAR LIKES</b><small>TENTAR ENVIO PELA NOSSA API</small></span><span class="arrow">↗</span></button>
 <div class="status" id="result" role="status" aria-live="polite"></div>
-<p class="footnote">O serviço gratuito pode exigir passos manuais, publicidade ou limites diários. Não informe senha ou token da Garena. Confirme o resultado no jogo.</p>
+<p class="footnote">Envio direto, sem publicidade ou chave paga. A conta convidada é registrada pelo servidor no primeiro pedido. A resposta HTTP não comprova a contagem final: confirme no jogo.</p>
 </section>
 <aside class="card preview">
 <span class="caps">PAINEL DE CONTROLE</span>
@@ -35,8 +35,8 @@
 <span class="caps">UID SELECIONADO</span><p id="showUid" class="bigvalue">Nenhum</p>
 <span class="caps">LIKES POR ENVIO</span><p id="showCount" class="bigvalue">100</p>
 <span class="caps">FREQUÊNCIA</span><p id="showMode" class="bigvalue">Só hoje</p>
-<div class="verse">Serviços gratuitos podem não atender à quantidade desejada e não permitem configurar entrega automática pelo nosso painel.<small>ENVIO GRÁTIS · CONFIRMAÇÃO MANUAL</small></div>
+<div class="verse">Nossa API usa contas convidadas próprias e informa quantas tentativas o endpoint aceitou. Sem conjunto de contas, não é possível entregar 100 likes por dia.<small>API PRÓPRIA · RESULTADO TÉCNICO</small></div>
 </aside></div>
-<footer>PAINEL PRIVADO · OPÇÃO GRATUITA EXTERNA · NÃO OFICIAL</footer>
+<footer>PAINEL PRIVADO · API GRATUITA PRÓPRIA · NÃO OFICIAL</footer>
 </main>
 </body></html>
