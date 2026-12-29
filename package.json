@@ -1,8 +1,15 @@
 {
-  "name": "pulse-ff-likes",
+  "name": "pulse-ff-selfhost-api",
   "version": "1.0.0",
-  "private": true,
   "type": "module",
-  "scripts": {"start": "node server.mjs"},
-  "engines": {"node": ">=20"}
+  "private": true,
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@wyzro/freefire-apis": "latest"
+  }
 }
