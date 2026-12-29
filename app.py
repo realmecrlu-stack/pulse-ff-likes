@@ -337,6 +337,31 @@ class LikesHandler(Handler):
     def do_POST(self):
         path=self.path.split("?",1)[0]
         if path=="/api/send": self.json_reply({"error":"Editor de bio removido."},404); return
+        if path=="/api/likes-count":
+            session=self.session()
+            if not session: self.json_reply({"error":"Entre com a senha do site."},401); return
+            if not hmac.compare_digest(session["csrf"],self.headers.get("X-CSRF-Token","")):
+                self.json_reply({"error":"Sessão inválida."},403); return
+            values=self.body()
+            if not values or not re.fullmatch(r"[0-9]{6,15}",str(values.get("uid",""))):
+                self.json_reply({"error":"UID inválido."},400); return
+            api=os.environ.get("FF_FREE_API_URL","").rstrip("/")
+            key=os.environ.get("FF_FREE_API_KEY","")
+            if not api or not key:
+                self.json_reply({"error":"API própria não configurada."},503); return
+            request=Request(api+"/inspect",data=json.dumps({"uid":str(values["uid"])}).encode(),method="POST",
+                            headers={"Content-Type":"application/json","X-Internal-Key":key})
+            try:
+                with urlopen(request,timeout=50) as upstream:
+                    result=json.loads(upstream.read(4096))
+            except HTTPError as e:
+                try: result=json.loads(e.read(4096))
+                except: result={"error":"Falha HTTP "+str(e.code)}
+                self.json_reply({"error":str(result.get("error","Não foi possível ler o contador."))},502); return
+            except (URLError,TimeoutError,OSError,ValueError):
+                self.json_reply({"error":"A consulta não pôde ser concluída."},503); return
+            self.json_reply({"ok":result.get("ok",False),"likes":result.get("likes"),"nickname":result.get("nickname"),"uid":result.get("uid")})
+            return
         if path!="/api/likes": return super().do_POST()
         session=self.session()
         if not session: self.json_reply({"error":"Entre com a senha do site."},401); return
