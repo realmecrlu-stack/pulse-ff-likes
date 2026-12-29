@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id);
 const uid=$("uid"),quantity=$("quantity"),send=$("send"),output=$("result");
 const csrf=document.querySelector('meta[name="csrf-token"]').content;
-let connected=false;
+let connected=false;let sendingEnabled=false;
 const mode=()=>document.querySelector('input[name="mode"]:checked').value;
 function refresh(){
  const count=Number(quantity.value);
@@ -11,16 +11,16 @@ function refresh(){
  $("showUid").textContent=uid.value.trim()||"Nenhum";
  $("showCount").textContent=quantity.value||"—";
  $("showMode").textContent=mode()==="today"?"Só hoje":"Diariamente (indisponível)";
- send.disabled=!connected || mode()!=="today" || !/^[0-9]{6,15}$/.test(uid.value.trim()) || !Number.isInteger(count)||count<1||count>1;
+ send.disabled=!connected || !sendingEnabled || mode()!=="today" || !/^[0-9]{6,15}$/.test(uid.value.trim()) || !Number.isInteger(count)||count<1||count>1;
 }
 function status(message,error=false){output.textContent=message;output.className="status "+(error?"error":"warn");}
 async function check(){
  try{
   const r=await fetch("/api/status",{cache:"no-store"});
   if(!r.ok)throw Error("Sessão expirada");
-  const data=await r.json();connected=!!data.configured;
-  $("apiState").textContent=connected?"● Nossa API de likes está conectada. Sem chave paga ou anúncio.":"● A API própria ainda não está conectada.";
-  $("apiState").classList.toggle("active",connected);
+  const data=await r.json();connected=!!data.configured; sendingEnabled=!!data.sendingEnabled;
+  $("apiState").textContent=connected&&!sendingEnabled?"● Servidor online, mas o último teste entregou 0 likes. Envios pausados para não gerar tentativas inúteis.":connected?"● API ativa.":"● A API própria não está conectada.";
+  $("apiState").classList.toggle("active",connected && sendingEnabled);
  }catch(e){connected=false;$("apiState").textContent="A API não está respondendo no momento.";}
  refresh();
 }
