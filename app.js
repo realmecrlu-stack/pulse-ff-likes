@@ -33,9 +33,23 @@ send.addEventListener("click",async()=>{
   const r=await fetch("/api/likes",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRF-Token":csrf},body:JSON.stringify(payload)});
   const data=await r.json();
   if(!r.ok || !data.ok)throw Error(data.error||data.message||"Falha no envio");
-  status((data.message||"Requisição concluída.")+"\nTentativas aceitas pelo endpoint: "+String(data.likes??0)+". Confirme o resultado no seu perfil.");
+  status((data.message||"Requisição concluída.")+"\nLikes verificados: +"+String(data.likes??0)+(data.before!=null&&data.after!=null?" | Antes: "+data.before+" | Depois: "+data.after:""));
  }catch(e){status(e.message||"Não foi possível concluir.",true)}
  finally{refresh();}
+});
+$("inspect").addEventListener("click",async()=>{
+ const id=uid.value.trim();
+ if(!/^[0-9]{6,15}$/.test(id)){status("Digite um UID válido para consultar o contador.",true);return;}
+ const inspect=$("inspect"), box=$("inspection");
+ inspect.disabled=true;box.textContent="Consultando contador do perfil...";
+ try{
+   const response=await fetch("/api/likes-count",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":csrf},body:JSON.stringify({uid:id}),credentials:"same-origin"});
+   const data=await response.json();
+   if(!response.ok||!data.ok)throw Error(data.error||"Não foi possível ler os likes.");
+   box.textContent="Conta: "+String(data.nickname||"não informado")+" | Likes atuais: "+data.likes+". Consulta de leitura, sem enviar likes.";
+   box.className="status warn";
+ }catch(e){box.textContent=e.message;box.className="status error";}
+ finally{inspect.disabled=false;}
 });
 $("logout").addEventListener("click",async()=>{
  try{await fetch("/logout",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRF-Token":csrf},body:"{}"});}catch{}
