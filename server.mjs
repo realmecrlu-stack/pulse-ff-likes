@@ -67,11 +67,22 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function serve(req,res){
  const u=new URL(req.url,"http://localhost");
  if(u.pathname==="/healthz"&&req.method==="GET")return reply(res,200,{ok:true,configured:true,oneGuestLimit:1,credentialFormat:"sha256-upper",lastAttemptSuccess:attempted.size>0});
- if(u.pathname!=="/send"||req.method!=="POST")return reply(res,404,{error:"Não encontrado"});
+ if(!["/send","/inspect"].includes(u.pathname)||req.method!=="POST")return reply(res,404,{error:"Não encontrado"});
  if(!checkKey(req.headers["x-internal-key"]))return reply(res,401,{error:"Acesso restrito."});
  let data;try{data=await parse(req)}catch{return reply(res,400,{error:"JSON inválido."})}
  const uid=String(data.uid||"");const qty=Number(data.quantity);
- if(!/^\d{6,15}$/.test(uid)||!Number.isInteger(qty)||qty<1||qty>100)return reply(res,400,{error:"UID ou quantidade inválida."});
+ if(!/^\d{6,15}$/.test(uid))return reply(res,400,{error:"UID inválido."});
+ if(u.pathname==="/inspect"){
+   try{
+     await guestReady();
+     const guest=getSavedGuest();
+     const api=new FreeFireAPI("BR");
+     await api.login(guest.uid,guest.password);
+     const profile=await readLikes(api,uid);
+     return reply(res,200,{ok:true,uid,likes:profile.count,nickname:profile.nickname,verifiedBy:"GetPlayerPersonalShow",readOnly:true});
+   }catch(e){return reply(res,503,{ok:false,error:"A consulta do contador falhou: "+String(e?.message||"erro").slice(0,180)});}
+ }
+ if(!Number.isInteger(qty)||qty<1||qty>100)return reply(res,400,{error:"Quantidade inválida."});
  if(busy)return reply(res,429,{error:"Outra solicitação em andamento."});
  const date=new Date().toLocaleDateString("en-CA",{timeZone:"America/Bahia"});
  if(attempted.has(date+"_"+uid))return reply(res,429,{error:"Uma tentativa já foi feita hoje para este UID."});
