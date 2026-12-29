@@ -245,12 +245,106 @@ class Handler(BaseHTTPRequestHandler):
             return
         self.json_reply({"error":"Não encontrado"},404)
 
+
+# --- Painel de likes. Chave da API exclusivamente no ambiente do servidor. ---
+from datetime import datetime
+from zoneinfo import ZoneInfo
+from urllib.parse import urlencode
+
+def provider_request(uid, quantity, mode):
+    key=os.environ.get("EMON_API_KEY","").strip()
+    if not key: return {"ok":False,"message":"A integração de likes ainda não possui chave de API no servidor. O site está pronto, mas não consegue enviar likes até essa configuração."}
+    if mode not in ("today","daily"): raise ValueError("Escolha Só hoje ou Diariamente.")
+    if not re.fullmatch(r"[0-9]{6,15}",str(uid)): raise ValueError("UID inválido. Use 6 a 15 números.")
+    if quantity not in (100,200): raise ValueError("Este provedor oferece os pacotes 100 ou 200 likes, sujeitos à disponibilidade.")
+    today=datetime.now(ZoneInfo("America/Bahia")).strftime("%Y-%m-%d")
+    rid=hashlib.sha256(f"pulse:{uid}:{quantity}:{mode}:{today}".encode()).hexdigest()
+    params={"key":key,"uid":uid,"like":quantity,"request_id":rid}
+    if mode=="daily": params["day"]=365
+    target="https://api.freefirelike.com/like?"+urlencode(params)
+    req=Request(target,headers={"User-Agent":"PulseFFPrivate/1.0","Accept":"application/json"})
+    try:
+        with urlopen(req,timeout=32) as response:
+            result=json.loads(response.read(120000).decode("utf-8"))
+    except HTTPError as exc:
+        return {"ok":False,"message":"O provedor recusou a solicitação. HTTP "+str(exc.code)}
+    except (URLError,TimeoutError,OSError,ValueError) as exc:
+        return {"ok":False,"message":"Não foi possível confirmar a solicitação no provedor."}
+    if not isinstance(result,dict): return {"ok":False,"message":"Resposta inesperada do provedor."}
+    schedule=result.get("schedule",{}) if isinstance(result.get("schedule"),dict) else {}
+    delivered=result.get("LikesGivenByAPI",0)
+    try: delivered=max(0,int(delivered))
+    except (ValueError,TypeError): delivered=0
+    success=result.get("status")==1
+    if not success:
+        return {"ok":False,"message":"O provedor não aceitou o pedido: "+str(result.get("message","Verifique a API e o pacote."))[:180],"likes":0}
+    if mode=="daily":
+        sid=str(schedule.get("schedule_id",""))
+        if result.get("schedule_already_active"):
+            return {"ok":True,"scheduled":True,"likes":0,"scheduleId":sid,
+                    "message":"Já existe um agendamento ativo para este UID no provedor. Não foi criado outro."}
+        return {"ok":True,"scheduled":bool(sid),"likes":delivered,"scheduleId":sid,
+                "nextDate":str(schedule.get("next_run_date","")),"providerTime":str(schedule.get("schedule_time","")),
+                "message":("Agendamento recebido pelo provedor. "+"Likes de hoje informados: "+str(delivered)+
+                ". Os próximos envios usam horário definido pelo provedor (fuso Asia/Dhaka), não horas aleatórias no Brasil. "
+                "Confira a contagem no jogo.")}
+    return {"ok":True,"scheduled":False,"likes":delivered,
+            "before":result.get("LikesbeforeCommand"),"after":result.get("LikesafterCommand"),
+            "message":"Pedido processado pelo provedor. Likes informados: "+str(delivered)+". Confira no seu perfil Free Fire."}
+
+class LikesHandler(Handler):
+    def do_GET(self):
+        path=self.path.split("?",1)[0]
+        if path=="/api/status":
+            if not self.session(): self.json_reply({"error":"Entre com a senha do site."},401); return
+            self.json_reply({"configured":bool(os.environ.get("EMON_API_KEY","").strip()),
+                             "provider":"EMON AXC","packages":[100,200],
+                             "dailyDays":365,"dailyTimezone":"Asia/Dhaka"})
+            return
+        if path=="/":
+            session=self.session()
+            if not session: self.redirect("/login"); return
+            page=(ROOT/"likes.html").read_text(encoding="utf-8")
+            page=page.replace("__CSRF__",html.escape(session["csrf"],quote=True))
+            self.reply(page)
+            return
+        return super().do_GET()
+
+    def do_POST(self):
+        path=self.path.split("?",1)[0]
+        if path=="/api/send": self.json_reply({"error":"Editor de bio removido."},404); return
+        if path!="/api/likes": return super().do_POST()
+        session=self.session()
+        if not session: self.json_reply({"error":"Entre com a senha do site."},401); return
+        if not hmac.compare_digest(session["csrf"],self.headers.get("X-CSRF-Token","")):
+            self.json_reply({"error":"Sessão inválida. Atualize a página."},403); return
+        values=self.body()
+        if not values: self.json_reply({"error":"Dados inválidos."},400); return
+        uid=str(values.get("uid","")).strip()
+        mode=str(values.get("mode","")).strip()
+        try: quantity=int(values.get("quantity"))
+        except (ValueError,TypeError): self.json_reply({"error":"Quantidade inválida."},400); return
+        if mode=="daily" and values.get("approved") is not True:
+            self.json_reply({"error":"Confirme os termos de agendamento e cobrança do provedor."},400); return
+        if not os.environ.get("EMON_API_KEY","").strip():
+            self.json_reply({"error":"A chave de API do provedor ainda não foi configurada no servidor. Nenhum envio realizado."},503);return
+        with MUTEX:
+            now=time.monotonic()
+            if now-SEND_LIMIT.get(id(session),0)<12:
+                self.json_reply({"error":"Aguarde 12 segundos entre tentativas."},429);return
+            SEND_LIMIT[id(session)]=now
+        try:
+            data=provider_request(uid,quantity,mode)
+        except ValueError as exc:
+            self.json_reply({"error":str(exc)},400);return
+        self.json_reply(data,status=200 if data.get("ok") else 502)
+
 if __name__=="__main__":
     if not (os.environ.get("BIO_PASSWORD_HASH") and os.environ.get("BIO_PASSWORD_SALT")):
         raise SystemExit("Configure BIO_PASSWORD_HASH e BIO_PASSWORD_SALT.")
     host=os.environ.get("HOST","0.0.0.0")
     port=int(os.environ.get("PORT","10000"))
-    server=ThreadingHTTPServer((host,port),Handler)
-    print("Bio MAX privada iniciada; autenticação obrigatória.",flush=True)
+    server=ThreadingHTTPServer((host,port),LikesHandler)
+    print("Pulse FF privado iniciado; autenticação obrigatória.",flush=True)
     try: server.serve_forever()
     except KeyboardInterrupt: server.server_close()
