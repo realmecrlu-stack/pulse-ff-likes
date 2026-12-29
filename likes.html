@@ -8,10 +8,10 @@
 <div class="aurora"></div>
 <main class="shell">
 <header class="top"><div class="mark">♥ <span>PULSE FF</span> <small>PRIVADO</small></div><button id="logout" class="link" type="button">Sair ↗</button></header>
-<section class="hero"><span class="caps">LIKES PARA FREE FIRE MAX · BR</span><h1>Likes no perfil.<br><em>Do seu jeito.</em></h1><p>O sistema está em modo de diagnóstico. O servidor respondeu à requisição, mas o último teste não aumentou os likes da conta.</p></section>
+<section class="hero"><span class="caps">LIKES PARA FREE FIRE MAX · BR</span><h1>Likes no perfil.<br><em>Do seu jeito.</em></h1><p>Diagnóstico confirmado: a API recebeu HTTP 200, mas o contador de likes ficou em 4. Uma hipótese é a restrição por nível da conta que envia.</p></section>
 <div class="layout">
 <section class="card editor">
-<div class="step"><span class="num">01</span><div><h2>Quantidade de likes</h2><p>Envios pausados após confirmação de 0 likes entregues. Nenhuma criação em massa de contas.</p></div></div>
+<div class="step"><span class="num">01</span><div><h2>Quantidade de likes</h2><p>0 likes efetivamente entregues no teste. Não há contas emissoras com capacidade comprovada, portanto a criação em massa segue desativada.</p></div></div>
 <label for="quantity">QUANTIDADE</label>
 <input id="quantity" type="number" inputmode="numeric" min="1" max="1" step="1" value="1" readonly aria-label="Quantidade de teste: 1 like">
 <div class="step second"><span class="num">02</span><div><h2>ID da sua conta</h2><p>UID do Free Fire MAX, servidor Brasil.</p></div></div>
@@ -28,7 +28,7 @@
 <button id="inspect" type="button" class="link" style="width:100%;margin-top:14px;min-height:44px">Consultar likes atuais (sem enviar)</button>
 <div class="status" id="result" role="status" aria-live="polite"></div>
 <div class="status" id="inspection" role="status" aria-live="polite"></div>
-<p class="footnote">A consulta de perfil continua disponível. O botão de envio está desativado porque os testes concluíram sem aumento real no contador.</p>
+<p class="footnote">A consulta do perfil continua funcionando. Em testes, a API aceitou as requisições, mas a contagem não aumentou. A causa exata ainda não foi confirmada pela Garena.</p>
 </section>
 <aside class="card preview">
 <span class="caps">PAINEL DE CONTROLE</span>
@@ -37,7 +37,7 @@
 <span class="caps">UID SELECIONADO</span><p id="showUid" class="bigvalue">Nenhum</p>
 <span class="caps">LIKES POR ENVIO</span><p id="showCount" class="bigvalue">1 (pausado)</p>
 <span class="caps">FREQUÊNCIA</span><p id="showMode" class="bigvalue">Só hoje</p>
-<div class="verse">A API pode responder HTTP 200 sem registrar likes. Até haver um método validado, não vamos desperdiçar tentativas ou criar contas em massa.<small>API PRÓPRIA · RESULTADO TÉCNICO</small></div>
+<div class="verse">Uma conta convidada recém-criada não conseguiu demonstrar capacidade de enviar curtidas. Um relato público de 2026 aponta nível mínimo 21 para enviar likes, mas isso não foi confirmado oficialmente. Sem emissor validado, 200 contas novas não garantem 200 likes.<small>API PRÓPRIA · RESULTADO TÉCNICO</small></div>
 </aside></div>
 <footer>PAINEL PRIVADO · API GRATUITA PRÓPRIA · NÃO OFICIAL</footer>
 </main>
