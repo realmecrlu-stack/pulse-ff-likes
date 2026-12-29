@@ -39,9 +39,18 @@ send.addEventListener("click",async()=>{
 });
 $("inspect").addEventListener("click",async()=>{
  const id=uid.value.trim();
- if(!/^[0-9]{6,15}$/.test(id)){status("Digite um UID válido para consultar o contador.",true);return;}
  const inspect=$("inspect"), box=$("inspection");
- inspect.disabled=true;box.textContent="Consultando contador do perfil...";
+ // Keep current lookup and validation messages together.
+ output.textContent="";
+ output.className="status";
+ if(!/^[0-9]{6,15}$/.test(id)){
+   box.textContent="Digite um UID válido para consultar o contador.";
+   box.className="status error";
+   return;
+ }
+ inspect.disabled=true;
+ box.textContent="Consultando contador do perfil...";
+ box.className="status";
  try{
    const response=await fetch("/api/likes-count",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":csrf},body:JSON.stringify({uid:id}),credentials:"same-origin"});
    const data=await response.json();
