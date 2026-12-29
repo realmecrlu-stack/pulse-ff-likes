@@ -47,6 +47,23 @@ async function guestReady(){
   })();
   try{await registering}finally{registering=null}
 }
+
+function getSavedGuest() {
+ const text=fs.readFileSync(credentialPath,"utf8");
+ const match=text.match(/- uid:\s*"(\d{6,15})"\s*\n\s*password:\s*"([A-F0-9]{64})"/);
+ if(!match)throw Error("Conta convidada sem credenciais válidas");
+ return {uid:match[1],password:match[2]};
+}
+async function readLikes(api, targetUid){
+ const data=await api.getPlayerProfile(targetUid);
+ const liked=Number(data?.basicinfo?.liked);
+ if(!Number.isSafeInteger(liked) || liked<0)throw Error("Contador de likes indisponível na consulta de perfil");
+ const accountId=String(data?.basicinfo?.accountid||"");
+ if(accountId !== targetUid)throw Error("O UID retornado não corresponde ao solicitado");
+ return {count:liked, nickname:String(data?.basicinfo?.nickname||"").slice(0,75)};
+}
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+
 async function serve(req,res){
  const u=new URL(req.url,"http://localhost");
  if(u.pathname==="/healthz"&&req.method==="GET")return reply(res,200,{ok:true,configured:true,oneGuestLimit:1,credentialFormat:"sha256-upper",lastAttemptSuccess:attempted.size>0});
@@ -61,13 +78,49 @@ async function serve(req,res){
  busy=true;
  try{
   await guestReady();
+  const guest=getSavedGuest();
+  const reader=new FreeFireAPI("BR");
+  // Rejeita envio cego se não conseguir estabelecer o contador inicial.
+  await reader.login(guest.uid,guest.password);
+  const before=await readLikes(reader,uid);
   const result=await new LikeAPI().sendLikes(uid,"BR",1);
-  console.log("[Likes] Attempt result",JSON.stringify({success:result.successCount||0,failed:result.failedCount||0,reason:result.successCount>0?"accepted":"authentication-or-delivery-error"}));
-  if(result.successCount>0)attempted.set(date+"_"+uid,true);
-  reply(res,200,{status:result.successCount>0?"accepted_unverified":"failed",requested:qty,acceptedRequests:Number(result.successCount||0),
-    message:result.successCount>0?"Pedido de um like aceito no endpoint. Confira a contagem no jogo.":"Nenhum like foi confirmado pelo endpoint.",
-    limitation:"Sem API paga, esta instalação só dispõe de uma conta convidada. A quantidade solicitada não garante entrega."});
- }catch(e){reply(res,503,{status:"failed",message:"Falha na API gratuita: "+String(e?.message||"desconhecida").slice(0,190)})}
+  console.log("[Likes] LikeProfile response",JSON.stringify({accepted:Number(result?.successCount||0),failed:Number(result?.failedCount||0)}));
+  let after=before;
+  let verificationError=null;
+  if(Number(result?.successCount||0)>0){
+   for(const delay of [1200,3200,6500]){
+    await sleep(delay);
+    try{
+     after=await readLikes(reader,uid);
+     if(after.count>before.count)break;
+    }catch(err){verificationError=String(err?.message||"erro na leitura do contador");break;}
+   }
+  }
+  const increase=Math.max(0,after.count-before.count);
+  const verified=increase>0;
+  if(verified)attempted.set(date+"_"+uid,true);
+  console.log("[Likes] Verification",JSON.stringify({before:before.count,after:after.count,verified,transportAccepted:Number(result?.successCount||0)}));
+  return reply(res,200,{
+    status:verified?"verified":Number(result?.successCount||0)>0?"not_verified":"rejected",
+    requested:qty,
+    before:before.count,
+    after:after.count,
+    verifiedLikes:increase,
+    transportAccepted:Number(result?.successCount||0),
+    nickname:before.nickname,
+    verified,
+    message:verified?
+     "Aumento de "+increase+" like(s) confirmado no contador do perfil!":
+     verificationError?"Resposta do endpoint recebida, mas a consulta posterior falhou. Não foi possível confirmar likes.":
+     Number(result?.successCount||0)>0?
+       "O servidor recebeu a requisição, mas o contador permaneceu em "+before.count+". Não consideramos isso um like entregue.":
+       "A requisição não gerou likes: o contador do perfil permaneceu em "+before.count+"."
+   });
+ }catch(e){
+  const errorText=String(e?.message||"desconhecido").slice(0,210);
+  console.log("[Likes] Error",errorText);
+  return reply(res,503,{status:"failed",verified:false,message:"Não foi possível verificar e enviar likes: "+errorText});
+ }
  finally{busy=false}
 }
 http.createServer((req,res)=>{serve(req,res).catch(()=>reply(res,500,{error:"Erro inesperado"}))}).listen(Number(process.env.PORT||10000),"0.0.0.0",()=>console.log("Free guest like API ready"));
