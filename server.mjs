@@ -2,7 +2,7 @@ import http from "node:http";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { FreeFireAPI, LikeAPI } from "@wyzro/freefire-apis";
+import { FreeFireAPI, LikeAPI, getCommonHeaders } from "@wyzro/freefire-apis";
 import { exchangeEatForJwt } from "./eat-login.mjs";
 
 
@@ -41,6 +41,7 @@ const credentialPath=path.resolve("node_modules/@wyzro/freefire-apis/config/cred
 const guestPath=path.resolve("runtime-guest.json");
 let registering=null, busy=false;
 const attempted=new Map();
+const tokenLikeAttempts=new Map();
 
 function reply(res,status,data){const p=Buffer.from(JSON.stringify(data));res.writeHead(status,{"content-type":"application/json; charset=utf-8","content-length":p.length,"cache-control":"no-store"});res.end(p);}
 function checkKey(v){if(!key||!v)return false;const a=crypto.createHash("sha256").update(String(v)).digest();const b=crypto.createHash("sha256").update(key).digest();return crypto.timingSafeEqual(a,b);}
@@ -99,7 +100,7 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function serve(req,res){
  const u=new URL(req.url,"http://localhost");
  if(u.pathname==="/healthz"&&req.method==="GET")return reply(res,200,{ok:true,configured:true,oneGuestLimit:1,credentialFormat:"sha256-upper",lastAttemptSuccess:attempted.size>0});
- if(!["/send","/inspect","/eat-jwt"].includes(u.pathname)||req.method!=="POST")return reply(res,404,{error:"Não encontrado"});
+ if(!["/send","/inspect","/eat-jwt","/send-eat"].includes(u.pathname)||req.method!=="POST")return reply(res,404,{error:"Não encontrado"});
  if(!checkKey(req.headers["x-internal-key"]))return reply(res,401,{error:"Acesso restrito."});
  let data;try{data=await parse(req)}catch{return reply(res,400,{error:"JSON inválido."})}
  if(u.pathname==="/eat-jwt"){
@@ -113,6 +114,78 @@ async function serve(req,res){
    }catch(e){
      return reply(res,422,{ok:false,error:String(e?.message||"Não foi possível autenticar o EAT").slice(0,170)});
    }
+ }
+ if(u.pathname==="/send-eat"){
+   // Single explicit attempt using the authenticated user as sender, never anonymous guest.
+   const senderUid=String(data.senderUid||"");
+   const targetUid=String(data.uid||"");
+   const authInput=String(data.eat||"");
+   if(!/^\d{6,15}$/.test(senderUid)||!/^\d{6,15}$/.test(targetUid)){
+     return reply(res,400,{ok:false,error:"Informe os UIDs válidos da conta emissora e do destino."});
+   }
+   if(senderUid===targetUid)return reply(res,400,{ok:false,error:"O Free Fire pode ignorar curtidas no próprio perfil. Use outro UID como destino."});
+   if(authInput.length<60||authInput.length>1300)return reply(res,400,{ok:false,error:"Link EAT ou token inválido."});
+   if(busy)return reply(res,429,{ok:false,error:"Já existe um teste de envio em andamento."});
+   const attemptKey=senderUid+"_"+targetUid;
+   const now=Date.now();
+   const last=tokenLikeAttempts.get(attemptKey)||0;
+   if(now-last<600000)return reply(res,429,{ok:false,error:"Limite de segurança: 10 minutos entre testes com as mesmas contas."});
+   busy=true;
+   tokenLikeAttempts.set(attemptKey,now);
+   try{
+     // Only authenticate a sender when an independent counter reading works.
+     await guestReady();
+     const guest=getSavedGuest();
+     const reader=new FreeFireAPI("BR");
+     await reader.login(guest.uid,guest.password);
+     const before=await readLikes(reader,targetUid);
+     const auth=await exchangeEatForJwt(authInput,senderUid);
+     const base=getCommonHeaders();
+     const payload=new LikeAPI()._createLikePayload(targetUid,"BR");
+     const controller=new AbortController();
+     const timeout=setTimeout(()=>controller.abort(),22000);
+     let httpStatus=0;
+     try{
+       const response=await fetch("https://client.us.freefiremobile.com/LikeProfile",{
+         method:"POST",signal:controller,redirect:"error",body:payload,
+         headers:{
+           "User-Agent":base["User-Agent"],"Connection":"Keep-Alive",
+           "Content-Type":"application/octet-stream",
+           "Authorization":"Bearer "+auth.jwt,
+           "X-Unity-Version":base["X-Unity-Version"],
+           "X-GA":base["X-GA"],
+           "ReleaseVersion":base["ReleaseVersion"],
+           "X-GA-SV":String(Math.floor(Date.now()/1000))
+         }
+       });
+       httpStatus=response.status;
+       await response.arrayBuffer();
+     }finally{clearTimeout(timeout);}
+     let after=before;
+     let readError="";
+     for(const delay of [1800,3800,6800]){
+       await sleep(delay);
+       try{
+         after=await readLikes(reader,targetUid);
+         if(after.count>before.count)break;
+       }catch(err){readError="Consulta posterior não disponível";break;}
+     }
+     const gained=Math.max(0,after.count-before.count);
+     const verified=gained>0;
+     const msg=verified?
+       "O contador aumentou em +"+gained+" like(s). Entrega confirmada!":
+       readError?
+         "O servidor respondeu HTTP "+httpStatus+", mas não foi possível verificar o contador após o envio.":
+         "Likes antes: "+before.count+" | depois: "+after.count+". A requisição respondeu HTTP "+httpStatus+"; nenhum like foi confirmado.";
+     console.log("[TokenLike]",JSON.stringify({http:httpStatus,verified,delta:gained,before:before.count,after:after.count}));
+     return reply(res,200,{ok:verified,status:verified?"verified":"not_verified",http:httpStatus,likes:gained,before:before.count,after:after.count,message:msg});
+   }catch(e){
+     // Never log or send back credentials. Only sanitized error categories.
+     const message=String(e?.message||"falha");
+     const safe=/^O EAT é de outra conta|^A conta autenticada|^Link EAT|^UID|^A autenticação|^O login|^O Free Fire|^Token EAT|^O servidor Garena|^O serviço Garena|^A Garena|^O EAT|^A consulta|^Formato EAT/.test(message)?message:"Falha de autenticação ou comunicação com o jogo.";
+     console.log("[TokenLike] attempt failed (no credentials in logs)");
+     return reply(res,503,{ok:false,status:"failed",likes:0,error:safe,message:safe});
+   }finally{busy=false;}
  }
  const uid=String(data.uid||"");const qty=Number(data.quantity);
  if(!/^\d{6,15}$/.test(uid))return reply(res,400,{error:"UID inválido."});
