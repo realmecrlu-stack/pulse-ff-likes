@@ -65,7 +65,7 @@ $("logout").addEventListener("click",async()=>{
  location.replace("/login");
 });
 // BIO: editor and update attempt; token is never stored in browser storage.
-const bioText=$("bioText"), bioToken=$("bioToken"), applyBio=$("applyBio"), bioOutput=$("bioResult");
+const bioText=$("bioText"), bioToken=$("bioToken"), bioUid=$("bioUid"), applyBio=$("applyBio"), bioOutput=$("bioResult");
 const tokenStatus=$("bioTokenStatus");
 function getTokenType(value){
  const raw=String(value||"").trim();
@@ -75,10 +75,10 @@ function getTokenType(value){
   try{
    const u=new URL(raw);
    const eat=u.searchParams.get("eat")||"";
-   if(eat && /^[a-f0-9]{40,1024}$/i.test(eat))return "eat";
+   if(["discstore.kiosgamer.co.id","ticket.kiosgamer.co.id"].includes(u.hostname.toLowerCase()) && /^[a-f0-9]{60,1024}$/i.test(eat))return "eat";
   }catch(e){}
  }
- if(/^[a-f0-9]{40,1024}$/i.test(raw))return "eat";
+ if(/^[a-f0-9]{60,1024}$/i.test(raw))return "eat";
  return "invalid";
 }
 
@@ -98,20 +98,29 @@ function renderBio(){
  $("bioBar").style.width=Math.min(100,chars/300*100)+"%";
  $("bioPreview").textContent=bioText.value||"Sua assinatura aparecerá aqui.";
  const type=getTokenType(bioToken.value);
+ const uid=bioUid.value.trim();
+ const validUid=/^[0-9]{6,15}$/.test(uid);
+ let linkUid="";
+ if(type==="eat" && bioToken.value.trim().startsWith("https://")){
+  try{linkUid=new URL(bioToken.value.trim()).searchParams.get("account_id")||"";}catch{}
+ }
+ const matchesUid=!linkUid||linkUid===uid;
  if(type==="eat"){
-  tokenStatus.textContent="EAT reconhecido. Mesmo sendo seu token verdadeiro, ele não é um JWT. A integração atual não converte EAT e não consegue aplicar a bio com esse formato. Não enviaremos sua credencial para conversores de terceiros.";
-  tokenStatus.classList.remove("active");
+  tokenStatus.textContent=!validUid?"Informe um UID válido para receber a bio.":!matchesUid?
+   "O UID do link EAT não corresponde ao UID selecionado. Corrija antes de enviar.":
+   "EAT reconhecido pelo formato. Ao clicar em ENVIAR BIO, nosso servidor tentará autenticar diretamente com a Garena, sem conversor de terceiros. Não há garantia de que a bio seja aplicada.";
+  tokenStatus.classList.toggle("active",validUid&&matchesUid);
  }else if(type==="jwt"){
-  tokenStatus.textContent="JWT reconhecido. O token só é enviado ao servidor privado quando você clicar em ENVIAR BIO e não é armazenado.";
+  tokenStatus.textContent="JWT reconhecido pelo formato. O envio será feito pelo servidor privado.";
   tokenStatus.classList.add("active");
  }else if(type==="empty"){
-  tokenStatus.textContent="Sem token no campo. Para aplicar a bio, use JWT; links EAT são identificados mas não convertidos.";
+  tokenStatus.textContent="Cole um EAT recente. O código será usado somente ao clicar em ENVIAR BIO.";
   tokenStatus.classList.remove("active");
  }else{
-  tokenStatus.textContent="Formato não reconhecido. Somente JWT permite tentar enviar a bio.";
+  tokenStatus.textContent="Formato inválido. Cole um link HTTPS do Kiosgamer com ?eat= ou o EAT hexadecimal.";
   tokenStatus.classList.remove("active");
  }
- applyBio.disabled=!(chars>0&&chars<=300&&nlines<=3&&type==="jwt");
+ applyBio.disabled=!(chars>0&&chars<=300&&nlines<=3&&validUid&&matchesUid&&(type==="eat"||type==="jwt"));
 }
 function showPanel(panel){
  const isBio=panel==="bio";
@@ -126,6 +135,7 @@ $("tabBio").addEventListener("click",()=>showPanel("bio"));
 $("tabLikes").addEventListener("click",()=>showPanel("likes"));
 bioText.addEventListener("input",renderBio);
 bioToken.addEventListener("input",renderBio);
+bioUid.addEventListener("input",renderBio);
 $("clearBioToken").addEventListener("click",()=>{bioToken.value="";renderBio();setBioStatus("Campo de autenticação limpo.");});
 $("toggleBioToken").addEventListener("click",()=>{
  bioToken.type=bioToken.type==="password"?"text":"password";
@@ -152,13 +162,14 @@ applyBio.addEventListener("click",async()=>{
  if(applyBio.disabled)return;
  const tok=bioToken.value.trim();
  const phrase=bioText.value;
+ const expectedUid=bioUid.value.trim();
  applyBio.disabled=true;
- setBioStatus("Enviando solicitação de atualização da bio…");
+ setBioStatus("Autenticando e tentando atualizar a bio no UID "+expectedUid+"…");
  try{
   const response=await fetch("/api/send",{
    method:"POST",credentials:"same-origin",
    headers:{"Content-Type":"application/json","X-CSRF-Token":csrf},
-   body:JSON.stringify({token:tok,bio:phrase})
+   body:JSON.stringify({token:tok,bio:phrase,expectedUid})
   });
   const data=await response.json();
   if(!response.ok)throw Error(data.error||data.message||"Requisição recusada pelo servidor.");
