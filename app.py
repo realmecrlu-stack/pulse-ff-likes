@@ -411,6 +411,42 @@ class LikesHandler(Handler):
                 self.json_reply({"error":"A consulta não pôde ser concluída."},503); return
             self.json_reply({"ok":result.get("ok",False),"likes":result.get("likes"),"nickname":result.get("nickname"),"uid":result.get("uid")})
             return
+        if path=="/api/like-with-eat":
+            session=self.session()
+            if not session:
+                self.json_reply({"error":"Entre com a senha do site."},401); return
+            if not hmac.compare_digest(session["csrf"],self.headers.get("X-CSRF-Token","")):
+                self.json_reply({"error":"Sessão inválida."},403); return
+            values=self.body()
+            if not values: self.json_reply({"error":"Dados inválidos."},400); return
+            sender=str(values.get("senderUid","")).strip()
+            target=str(values.get("uid","")).strip()
+            eat=values.get("eat","")
+            if not (re.fullmatch(r"[0-9]{6,15}",sender) and re.fullmatch(r"[0-9]{6,15}",target)):
+                self.json_reply({"error":"UID emissor ou destino inválido."},400); return
+            if sender==target:
+                self.json_reply({"error":"Não é possível confirmar curtidas enviadas para a própria conta."},400); return
+            if not isinstance(eat,str) or not 60<=len(eat)<=1300:
+                self.json_reply({"error":"Link EAT inválido ou incompleto."},400); return
+            if not (os.environ.get("FF_FREE_API_URL","") and os.environ.get("FF_FREE_API_KEY","")):
+                self.json_reply({"error":"API privada indisponível."},503); return
+            api=os.environ["FF_FREE_API_URL"].rstrip("/")
+            req=Request(api+"/send-eat",data=json.dumps({"senderUid":sender,"uid":target,"eat":eat}).encode("utf-8"),method="POST",
+                        headers={"Content-Type":"application/json","X-Internal-Key":os.environ["FF_FREE_API_KEY"]})
+            try:
+                with urlopen(req,timeout=110) as upstream:
+                    result=json.loads(upstream.read(4096))
+            except HTTPError as err:
+                try: result=json.loads(err.read(4096))
+                except (ValueError,UnicodeDecodeError): result={"error":"Falha na integração de likes."}
+                self.json_reply({"error":str(result.get("error",result.get("message","Falha no teste.")))[:210]},502);return
+            except (URLError,TimeoutError,OSError,ValueError):
+                self.json_reply({"error":"A conexão do teste expirou. Não é possível confirmar o like."},503);return
+            success=bool(result.get("ok")) and result.get("status")=="verified" and int(result.get("likes",0))>0
+            self.json_reply({"ok":success,"likes":int(result.get("likes",0)) if success else 0,
+                "before":result.get("before"),"after":result.get("after"),
+                "http":result.get("http"),"message":str(result.get("message","Nenhuma entrega confirmada."))[:300]})
+            return
         if path!="/api/likes": return super().do_POST()
         if os.environ.get("FF_LIKES_SEND_ENABLED")!="1":
             self.json_reply({"error":"Envios pausados: o último teste confirmou 0 likes adicionados. O servidor respondeu HTTP 200, mas o contador não aumentou."},503); return
