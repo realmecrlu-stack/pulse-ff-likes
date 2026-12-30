@@ -35,3 +35,21 @@
 #bioPanel textarea{min-height:220px}
 #bioPanel .verse{margin-top:32px}
 @media(max-width:420px){.section-tab{min-height:52px}.bio-actions{gap:8px}.bio-utility{flex-basis:100%}}
+
+
+/* Token-first private panel */
+.auth-card{margin:0 0 18px;padding:24px 26px}
+.auth-card .tokenrow{display:flex;gap:9px;flex-wrap:wrap}
+.auth-card .tokenrow input{min-width:160px;flex:1 1 220px;width:auto}
+.auth-card .tokenrow button{min-height:45px}
+.auth-card .footnote{margin-bottom:0}
+.tokenlike-option{margin:22px 0 16px;padding:19px 17px;border:1px solid #3d705a;border-radius:14px;background:rgba(30,80,57,.16)}
+.tokenlike-option p{margin-top:9px;color:#bdd4c9;line-height:1.6;font-size:13px}
+.tokenlike-option button{font-size:14px;padding:16px}
+.tokenlike-option button span{margin-right:7px}
+.status.active{color:#9dedc8;background:rgba(21,68,50,.36);border-color:#378160}
+@media(max-width:520px){
+ .auth-card{padding:20px}
+ .auth-card .tokenrow input{flex-basis:100%;width:100%}
+ .auth-card .tokenrow button{flex:1}
+}
