@@ -98,39 +98,54 @@ def exchange_eat_for_jwt(eat, uid):
     return jwt
 
 def send_to_game(token,text):
-    """Unverified third-party game endpoint based on published community research.
-    This does not prove that any over-limit signature will persist on the account.
-    """
-    if token.strip().startswith(("https://","http://")) and ("eat=" in token.lower()):
-        raise ValueError("Link EAT detectado. Para proteger a conta, não enviamos EAT para serviços de conversão desconhecidos. Este envio exige um JWT.")
-    if re.fullmatch(r"[0-9a-fA-F]{40,1024}",token.strip()):
-        raise ValueError("EAT detectado. O site não compartilha EAT com conversores externos. Este envio exige um JWT.")
+    """Attempt profile bio update. HTTP success is NOT evidence of persistence."""
     if not JWT_RE.fullmatch(token) or len(token)>8192:
-        raise ValueError("Formato inválido. Este endpoint aceita JWT, não links EAT.")
-    if not (1 <= len(text) <= MAX_CHARS) or text.count("\n")+1>MAX_LINES:
+        raise ValueError("Sessão JWT inválida após autenticação.")
+    if not (1<=len(text)<=MAX_CHARS) or text.count("\n")+1>MAX_LINES:
         raise ValueError("Máximo de 300 caracteres e 3 linhas.")
     payload=encrypt(encode_bio(text))
-    req=Request(ENDPOINT,data=payload,method="POST",headers={
+    release=os.environ.get("FF_RELEASE","OB56")
+    headers={
         "Authorization":"Bearer "+token,
         "Content-Type":"application/x-www-form-urlencoded",
         "X-Unity-Version":"2018.4.11f1",
         "X-GA":"v1 1",
-        "ReleaseVersion":os.environ.get("FF_RELEASE","OB55"),
-        "User-Agent":"Dalvik/2.1.0 (Linux; U; Android 11; SM-A305F Build/RP1A.200720.012)"
-    })
-    try:
-        with urlopen(req,timeout=15) as r:
-            status=r.status
-    except HTTPError as e:
-        status=e.code
-    except (URLError,TimeoutError,OSError):
-        return {"status":"network_error","message":"Falha de conexão com o servidor do jogo. Nada foi confirmado."}
+        "ReleaseVersion":release,
+        "User-Agent":"Dalvik/2.1.0 (Linux; U; Android 13; SM-M526B Build/TP1A.220624.014)",
+        "Expect":"100-continue"
+    }
+    status=0
+    # A single bounded retry for upstream transient 502/503/504; do not repeat auth or store JWT.
+    for attempt in range(2):
+        headers["X-GA-SV"]=str(int(time.time()))
+        req=Request(ENDPOINT,data=payload,method="POST",headers=headers)
+        try:
+            with urlopen(req,timeout=24) as upstream:
+                status=upstream.status
+        except HTTPError as error:
+            status=error.code
+        except (URLError,TimeoutError,OSError):
+            if attempt==0:
+                time.sleep(1.2)
+                continue
+            return {"status":"network_error","http":0,"message":"Não houve resposta do servidor do Free Fire. A alteração não foi confirmada."}
+        if status in (502,503,504) and attempt==0:
+            time.sleep(1.2)
+            continue
+        break
     if status==200:
-        return {"status":"unverified","http":status,"message":
-            "Servidor respondeu HTTP 200. Abra seu perfil no Free Fire MAX para conferir. "
-            "Essa resposta NÃO confirma que uma bio maior que 50 caracteres foi gravada."}
+        return {"status":"unverified","http":200,"message":
+            "O endpoint recebeu a atualização (HTTP 200), mas o jogo ainda precisa ser conferido. "+
+            "A resposta não confirma que a bio de "+str(len(text))+" caracteres foi gravada."}
+    if status in (502,503,504):
+        return {"status":"upstream_unavailable","http":status,"message":
+            "O endpoint UpdateSocialBasicInfo do jogo respondeu HTTP "+str(status)+
+            " mesmo após nova tentativa. É uma falha do serviço ou incompatibilidade do protocolo; não é prova de EAT inválido. Nenhuma alteração foi confirmada."}
+    if status in (401,403):
+        return {"status":"auth_rejected","http":status,"message":
+            "O serviço do jogo não aceitou a sessão da conta (HTTP "+str(status)+"). Um token recém-gerado pode ser necessário."}
     return {"status":"rejected","http":status,"message":
-        f"O servidor não confirmou a alteração (HTTP {status}). O token, protocolo ou limite pode ter mudado."}
+        "O jogo recusou a atualização da bio (HTTP "+str(status)+"). O protocolo ou o limite de caracteres pode ter mudado."}
 
 def safe_json_string(x):
     return json.dumps(x,ensure_ascii=False).replace("<","\\u003c").replace(">","\\u003e").replace("&","\\u0026")
