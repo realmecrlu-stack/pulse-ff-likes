@@ -55,10 +55,10 @@
       <button type="button" id="shortBio" class="link bio-utility">Versão curta (até 50)</button>
       <button type="button" id="restoreBio" class="link bio-utility">Restaurar frase</button>
     </div>
-    <div class="step second"><span class="num">02</span><div><h2>Autenticação privada</h2><p>Reconhece link EAT ou JWT. O EAT é analisado somente no seu navegador, sem conversor externo e sem armazenamento.</p></div></div>
-    <label for="bioToken">LINK EAT OU TOKEN JWT</label>
+    <div class="step second"><span class="num">02</span><div><h2>Autenticação privada</h2><p>Seu link EAT é reconhecido, mas esta integração só consegue tentar salvar a bio com JWT. O EAT não é convertido nem transmitido a terceiros.</p></div></div>
+    <label for="bioToken">TOKEN JWT PARA ENVIO (EAT APENAS DETECTADO)</label>
     <div class="tokenrow">
-      <input id="bioToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="8192" placeholder="Cole o link EAT ou seu JWT">
+      <input id="bioToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="8192" placeholder="Cole JWT para envio ou EAT para identificar o formato">
       <button type="button" id="toggleBioToken">Mostrar</button>
       <button type="button" id="clearBioToken">Limpar</button>
     </div>
