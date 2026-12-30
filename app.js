@@ -99,16 +99,16 @@ function renderBio(){
  $("bioPreview").textContent=bioText.value||"Sua assinatura aparecerá aqui.";
  const type=getTokenType(bioToken.value);
  if(type==="eat"){
-  tokenStatus.textContent="Link EAT reconhecido localmente. Por segurança, não enviaremos essa credencial para conversores de terceiros. Para aplicar a bio é necessário um JWT válido obtido em um fluxo confiável.";
+  tokenStatus.textContent="EAT reconhecido. Mesmo sendo seu token verdadeiro, ele não é um JWT. A integração atual não converte EAT e não consegue aplicar a bio com esse formato. Não enviaremos sua credencial para conversores de terceiros.";
   tokenStatus.classList.remove("active");
  }else if(type==="jwt"){
   tokenStatus.textContent="JWT reconhecido. O token só é enviado ao servidor privado quando você clicar em ENVIAR BIO e não é armazenado.";
   tokenStatus.classList.add("active");
  }else if(type==="empty"){
-  tokenStatus.textContent="Sem token no campo. Seu EAT não será enviado a serviços externos.";
+  tokenStatus.textContent="Sem token no campo. Para aplicar a bio, use JWT; links EAT são identificados mas não convertidos.";
   tokenStatus.classList.remove("active");
  }else{
-  tokenStatus.textContent="Formato não reconhecido. Aceitamos links EAT para análise local ou JWT para tentativa de envio.";
+  tokenStatus.textContent="Formato não reconhecido. Somente JWT permite tentar enviar a bio.";
   tokenStatus.classList.remove("active");
  }
  applyBio.disabled=!(chars>0&&chars<=300&&nlines<=3&&type==="jwt");
