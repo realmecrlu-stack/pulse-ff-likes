@@ -8,8 +8,12 @@
 <div class="aurora"></div>
 <main class="shell">
 <header class="top"><div class="mark">♥ <span>PULSE FF</span> <small>PRIVADO</small></div><button id="logout" class="link" type="button">Sair ↗</button></header>
-<section class="hero"><span class="caps">LIKES PARA FREE FIRE MAX · BR</span><h1>Likes no perfil.<br><em>Do seu jeito.</em></h1><p>Diagnóstico confirmado: a API recebeu HTTP 200, mas o contador de likes ficou em 4. Uma hipótese é a restrição por nível da conta que envia.</p></section>
-<div class="layout">
+<section class="hero"><span class="caps">FREE FIRE MAX · PAINEL PRIVADO</span><h1>Seu perfil.<br><em>Sua assinatura.</em></h1><p>Bio personalizada e consulta de likes no mesmo lugar. O envio de likes continua pausado enquanto não houver entrega comprovada.</p></section>
+<nav class="section-tabs" aria-label="Funções do painel" role="tablist">
+  <button type="button" id="tabBio" class="section-tab active" role="tab" aria-selected="true" aria-controls="bioPanel"><span>✎</span> Bio</button>
+  <button type="button" id="tabLikes" class="section-tab" role="tab" aria-selected="false" aria-controls="likesPanel"><span>♥</span> Likes</button>
+</nav>
+<div id="likesPanel" class="layout hidden" role="tabpanel" aria-labelledby="tabLikes">
 <section class="card editor">
 <div class="step"><span class="num">01</span><div><h2>Quantidade de likes</h2><p>0 likes efetivamente entregues no teste. Não há contas emissoras com capacidade comprovada, portanto a criação em massa segue desativada.</p></div></div>
 <label for="quantity">QUANTIDADE</label>
@@ -39,6 +43,38 @@
 <span class="caps">FREQUÊNCIA</span><p id="showMode" class="bigvalue">Só hoje</p>
 <div class="verse">Uma conta convidada recém-criada não conseguiu demonstrar capacidade de enviar curtidas. Um relato público de 2026 aponta nível mínimo 21 para enviar likes, mas isso não foi confirmado oficialmente. Sem emissor validado, 200 contas novas não garantem 200 likes.<small>API PRÓPRIA · RESULTADO TÉCNICO</small></div>
 </aside></div>
-<footer>PAINEL PRIVADO · API GRATUITA PRÓPRIA · NÃO OFICIAL</footer>
+<section id="bioPanel" class="layout" role="tabpanel" aria-labelledby="tabBio">
+  <section class="card editor">
+    <div class="step"><span class="num">01</span><div><h2>Sua frase na bio</h2><p>Sua frase já está completa e preenchida. Você pode editar ou copiar.</p></div></div>
+    <label for="bioText">TEXTO DA BIO</label>
+    <textarea id="bioText" maxlength="300" rows="9" spellcheck="false">__DEFAULT_BIO__</textarea>
+    <div class="metrics"><strong id="bioCount">295 / 300 caracteres</strong><span id="bioLines">1 / 3 linhas</span></div>
+    <div class="progress bio-progress"><span id="bioBar"></span></div>
+    <div class="bio-actions">
+      <button type="button" id="copyBio" class="link bio-utility">Copiar texto</button>
+      <button type="button" id="shortBio" class="link bio-utility">Versão curta (até 50)</button>
+      <button type="button" id="restoreBio" class="link bio-utility">Restaurar frase</button>
+    </div>
+    <div class="step second"><span class="num">02</span><div><h2>Token da sua conta</h2><p>Necessário apenas para tentar aplicar a bio. Não é armazenado no servidor.</p></div></div>
+    <label for="bioToken">TOKEN JWT</label>
+    <div class="tokenrow">
+      <input id="bioToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="8192" placeholder="Cole o token da sua própria conta">
+      <button type="button" id="toggleBioToken">Mostrar</button>
+    </div>
+    <button id="applyBio" type="button" class="primary send bio-send" disabled>
+      <span class="power">✎</span><span><b>ENVIAR BIO</b><small>TENTAR ATUALIZAR NO FREE FIRE MAX</small></span><span class="arrow">↗</span>
+    </button>
+    <div class="status" id="bioResult" role="status" aria-live="polite"></div>
+    <p class="footnote">Esta é uma integração não oficial e experimental. Uma resposta HTTP 200 não garante gravação. Uma bio de 295 caracteres pode ser recusada pelo limite do Free Fire MAX. Confira o perfil no jogo depois da tentativa. Não compartilhe seu token nesta conversa.</p>
+  </section>
+  <aside class="card preview">
+    <span class="caps">PRÉVIA DA SUA BIO</span>
+    <div class="player"><span class="avatar">✎</span><div><b>FREE FIRE MAX</b><small>SERVIDOR BR · PERFIL</small></div><strong class="max">MAX</strong></div><hr>
+    <span class="caps">ASSINATURA</span>
+    <p id="bioPreview" class="biotext"></p>
+    <div class="verse">O texto é mostrado como prévia do painel, não como confirmação de que foi salvo no jogo.<small>295 CARACTERES · FRASE COMPLETA</small></div>
+  </aside>
+</section>
+<footer>PAINEL PRIVADO · BIO E LIKES · NÃO OFICIAL</footer>
 </main>
 </body></html>
