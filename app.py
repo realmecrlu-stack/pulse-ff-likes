@@ -24,9 +24,7 @@ from urllib.error import HTTPError, URLError
 
 ROOT=Path(__file__).resolve().parent
 ENDPOINT="https://client.us.freefiremobile.com/UpdateSocialBasicInfo"
-DEFAULT_BIO=("O SENHOR Deus diz: Castigarei o mundo por suas maldades e os perversos por seus pecados.\n"
-"Acabarei com o orgulho dos vaidosos e humilharei os violentos.\n"
-"No dia da minha ira, os céus tremerão e a terra sairá do seu lugar. (Isaías 13:11-13)")
+DEFAULT_BIO="Você implorou por atenção de quem fazia questão de oferecê-la a qualquer outra pessoa. Aceitou ser tratado como sequnda opção, enquanto transformava migalhas em provas de amor. No fim, sua maior humilhacão foi se diminuir tanto para caber na vida de alguém que nunca fez questão da sua presença."
 MAX_CHARS=300
 MAX_LINES=3
 SESSION_LIFETIME=6*3600
@@ -69,7 +67,7 @@ def encrypt(data):
         raise RuntimeError("Criptografia indisponível neste servidor.") from err
 
 def send_to_game(token,text):
-    """Unauthenticated API implementation based on published community research.
+    """Unverified third-party game endpoint based on published community research.
     This does not prove that any over-limit signature will persist on the account.
     """
     if not JWT_RE.fullmatch(token) or len(token)>8192:
@@ -332,13 +330,14 @@ class LikesHandler(Handler):
             if not session: self.redirect("/login"); return
             page=(ROOT/"likes.html").read_text(encoding="utf-8")
             page=page.replace("__CSRF__",html.escape(session["csrf"],quote=True))
+            page=page.replace("__DEFAULT_BIO__",html.escape(DEFAULT_BIO))
             self.reply(page)
             return
         return super().do_GET()
 
     def do_POST(self):
         path=self.path.split("?",1)[0]
-        if path=="/api/send": self.json_reply({"error":"Editor de bio removido."},404); return
+        if path=="/api/send": return super().do_POST()
         if path=="/api/likes-count":
             session=self.session()
             if not session: self.json_reply({"error":"Entre com a senha do site."},401); return
