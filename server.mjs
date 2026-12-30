@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { FreeFireAPI, LikeAPI } from "@wyzro/freefire-apis";
+import { exchangeEatForJwt } from "./eat-login.mjs";
 
 
 // A versão upstream codifica o UID como bytes de uma string (wire type 2).
@@ -98,9 +99,21 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function serve(req,res){
  const u=new URL(req.url,"http://localhost");
  if(u.pathname==="/healthz"&&req.method==="GET")return reply(res,200,{ok:true,configured:true,oneGuestLimit:1,credentialFormat:"sha256-upper",lastAttemptSuccess:attempted.size>0});
- if(!["/send","/inspect"].includes(u.pathname)||req.method!=="POST")return reply(res,404,{error:"Não encontrado"});
+ if(!["/send","/inspect","/eat-jwt"].includes(u.pathname)||req.method!=="POST")return reply(res,404,{error:"Não encontrado"});
  if(!checkKey(req.headers["x-internal-key"]))return reply(res,401,{error:"Acesso restrito."});
  let data;try{data=await parse(req)}catch{return reply(res,400,{error:"JSON inválido."})}
+ if(u.pathname==="/eat-jwt"){
+   // Server-to-server only. Never log EAT or JWT.
+   try{
+     const expectedUid=String(data.expectedUid||"");
+     const token=String(data.eat||"");
+     if(token.length>1300)return reply(res,400,{ok:false,error:"Link EAT demasiado longo"});
+     const result=await exchangeEatForJwt(token,expectedUid);
+     return reply(res,200,{ok:true,uid:result.uid,region:result.region,jwt:result.jwt});
+   }catch(e){
+     return reply(res,422,{ok:false,error:String(e?.message||"Não foi possível autenticar o EAT").slice(0,170)});
+   }
+ }
  const uid=String(data.uid||"");const qty=Number(data.quantity);
  if(!/^\d{6,15}$/.test(uid))return reply(res,400,{error:"UID inválido."});
  if(u.pathname==="/inspect"){
