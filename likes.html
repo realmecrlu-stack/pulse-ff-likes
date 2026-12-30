@@ -55,17 +55,19 @@
       <button type="button" id="shortBio" class="link bio-utility">Versão curta (até 50)</button>
       <button type="button" id="restoreBio" class="link bio-utility">Restaurar frase</button>
     </div>
-    <div class="step second"><span class="num">02</span><div><h2>Token da sua conta</h2><p>Necessário apenas para tentar aplicar a bio. Não é armazenado no servidor.</p></div></div>
-    <label for="bioToken">TOKEN JWT</label>
+    <div class="step second"><span class="num">02</span><div><h2>Autenticação privada</h2><p>Reconhece link EAT ou JWT. O EAT é analisado somente no seu navegador, sem conversor externo e sem armazenamento.</p></div></div>
+    <label for="bioToken">LINK EAT OU TOKEN JWT</label>
     <div class="tokenrow">
-      <input id="bioToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="8192" placeholder="Cole o token da sua própria conta">
+      <input id="bioToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="8192" placeholder="Cole o link EAT ou seu JWT">
       <button type="button" id="toggleBioToken">Mostrar</button>
+      <button type="button" id="clearBioToken">Limpar</button>
     </div>
+    <div id="bioTokenStatus" class="apistate" role="status" aria-live="polite">Sem token no campo. Seu EAT não será enviado a serviços externos.</div>
     <button id="applyBio" type="button" class="primary send bio-send" disabled>
       <span class="power">✎</span><span><b>ENVIAR BIO</b><small>TENTAR ATUALIZAR NO FREE FIRE MAX</small></span><span class="arrow">↗</span>
     </button>
     <div class="status" id="bioResult" role="status" aria-live="polite"></div>
-    <p class="footnote">Esta é uma integração não oficial e experimental. Uma resposta HTTP 200 não garante gravação. Uma bio de 295 caracteres pode ser recusada pelo limite do Free Fire MAX. Confira o perfil no jogo depois da tentativa. Não compartilhe seu token nesta conversa.</p>
+    <p class="footnote">Privacidade: página protegida por senha, conexões HTTPS e tokens sem armazenamento. O EAT não sai do seu navegador e não é convertido por terceiros. O envio pelo jogo só está disponível para JWT. Uma bio de 295 caracteres pode ser recusada pelo limite do Free Fire MAX. Confira o perfil no jogo depois da tentativa. Não compartilhe seu token nesta conversa.</p>
   </section>
   <aside class="card preview">
     <span class="caps">PRÉVIA DA SUA BIO</span>
