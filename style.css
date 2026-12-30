@@ -18,3 +18,20 @@
 .bigvalue{font-size:24px;font-weight:850;color:#f2f4ff!important;overflow-wrap:anywhere;margin:6px 0 24px!important}
 .send .power{color:#15513c}
 @media(max-width:480px){.modepicker{grid-template-columns:1fr}}
+
+
+/* Combined Bio + Likes panel */
+.section-tabs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 20px}
+.section-tab{min-height:58px;border:1px solid #354357;border-radius:15px;background:#141e2b;color:#b6c4d3;font:inherit;font-size:16px;font-weight:820;cursor:pointer;transition:background .2s,border-color .2s}
+.section-tab span{margin-right:8px;color:#f0b56c;font-size:22px}
+.section-tab.active{background:linear-gradient(110deg,#25372f,#16382d);border-color:#70d7ae;color:#effff4;box-shadow:inset 0 0 0 1px #265b4a}
+.section-tab:focus-visible,.bio-utility:focus-visible{outline:3px solid #69e6b6;outline-offset:3px}
+.bio-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+.bio-utility{width:auto;min-height:40px;font-size:12px;flex:1 1 130px;font-weight:700}
+.bio-progress span{background:linear-gradient(90deg,#67dfb2,#b0f1d4)}
+.bio-send{margin-top:25px}
+.bio-send .power{font-size:25px;color:#1b3c30}
+#bioPanel .biotext{font-size:14px;line-height:1.8;overflow-wrap:anywhere}
+#bioPanel textarea{min-height:220px}
+#bioPanel .verse{margin-top:32px}
+@media(max-width:420px){.section-tab{min-height:52px}.bio-actions{gap:8px}.bio-utility{flex-basis:100%}}
