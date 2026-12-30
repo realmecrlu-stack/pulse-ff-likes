@@ -23,6 +23,7 @@ async function check(){
   $("apiState").classList.toggle("active",connected && sendingEnabled);
  }catch(e){connected=false;$("apiState").textContent="A API não está respondendo no momento.";}
  refresh();
+ if(typeof renderBio==="function")renderBio();
 }
 [uid,quantity,...document.querySelectorAll('input[name="mode"]')].forEach(el=>el.addEventListener("input",refresh));
 send.addEventListener("click",async()=>{
@@ -36,6 +37,32 @@ send.addEventListener("click",async()=>{
   status((data.message||"Requisição concluída.")+"\nLikes verificados: +"+String(data.likes??0)+(data.before!=null&&data.after!=null?" | Antes: "+data.before+" | Depois: "+data.after:""));
  }catch(e){status(e.message||"Não foi possível concluir.",true)}
  finally{refresh();}
+});
+tokenLikeButton.addEventListener("click",async()=>{
+ if(tokenLikeButton.disabled)return;
+ const senderUid=bioUid.value.trim(),targetUid=uid.value.trim();
+ const auth=bioToken.value.trim();
+ tokenLikeButton.disabled=true;
+ tokenLikeOutput.textContent="Testando uma curtida de "+senderUid+" para "+targetUid+" e comparando o contador…";
+ tokenLikeOutput.className="status warn";
+ try{
+  const res=await fetch("/api/like-with-eat",{
+   method:"POST",credentials:"same-origin",
+   headers:{"Content-Type":"application/json","X-CSRF-Token":csrf},
+   body:JSON.stringify({senderUid,uid:targetUid,eat:auth})
+  });
+  const data=await res.json();
+  if(!res.ok)throw Error(data.error||"O envio não pôde ser concluído.");
+  const delta=Number(data.likes||0);
+  tokenLikeOutput.textContent=data.message||"Nenhum like confirmado.";
+  tokenLikeOutput.className="status "+(data.ok&&delta>0?"active":"error");
+ }catch(e){
+  tokenLikeOutput.textContent=e.message||"A API não confirmou nenhum like.";
+  tokenLikeOutput.className="status error";
+ }finally{
+  bioToken.value="";
+  renderBio();
+ }
 });
 $("inspect").addEventListener("click",async()=>{
  const id=uid.value.trim();
@@ -67,6 +94,7 @@ $("logout").addEventListener("click",async()=>{
 // BIO: editor and update attempt; token is never stored in browser storage.
 const bioText=$("bioText"), bioToken=$("bioToken"), bioUid=$("bioUid"), applyBio=$("applyBio"), bioOutput=$("bioResult");
 const tokenStatus=$("bioTokenStatus");
+const tokenLikeButton=$("tryTokenLike"), tokenLikeOutput=$("tokenLikeResult");
 function getTokenType(value){
  const raw=String(value||"").trim();
  if(!raw)return "empty";
@@ -114,13 +142,16 @@ function renderBio(){
   tokenStatus.textContent="JWT reconhecido pelo formato. O envio será feito pelo servidor privado.";
   tokenStatus.classList.add("active");
  }else if(type==="empty"){
-  tokenStatus.textContent="Cole um EAT recente. O código será usado somente ao clicar em ENVIAR BIO.";
+  tokenStatus.textContent="Cole um EAT recente. O código será usado somente quando você clicar em ENVIAR BIO ou TESTAR 1 LIKE.";
   tokenStatus.classList.remove("active");
  }else{
   tokenStatus.textContent="Formato inválido. Cole um link HTTPS do Kiosgamer com ?eat= ou o EAT hexadecimal.";
   tokenStatus.classList.remove("active");
  }
  applyBio.disabled=!(chars>0&&chars<=300&&nlines<=3&&validUid&&matchesUid&&(type==="eat"||type==="jwt"));
+ const targetUid=uid.value.trim();
+ const validTarget=/^[0-9]{6,15}$/.test(targetUid) && targetUid!==bioUid.value.trim();
+ tokenLikeButton.disabled=!(connected && validUid && matchesUid && validTarget && type==="eat");
 }
 function showPanel(panel){
  const isBio=panel==="bio";
@@ -136,6 +167,7 @@ $("tabLikes").addEventListener("click",()=>showPanel("likes"));
 bioText.addEventListener("input",renderBio);
 bioToken.addEventListener("input",renderBio);
 bioUid.addEventListener("input",renderBio);
+uid.addEventListener("input",renderBio);
 $("clearBioToken").addEventListener("click",()=>{bioToken.value="";renderBio();setBioStatus("Campo de autenticação limpo.");});
 $("toggleBioToken").addEventListener("click",()=>{
  bioToken.type=bioToken.type==="password"?"text":"password";
