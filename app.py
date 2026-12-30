@@ -121,6 +121,7 @@ class Handler(BaseHTTPRequestHandler):
           "X-Content-Type-Options":"nosniff",
           "X-Frame-Options":"DENY",
           "Referrer-Policy":"no-referrer",
+          "X-Robots-Tag":"noindex, nofollow, noarchive, nosnippet",
           "Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
           "Permissions-Policy":"camera=(), microphone=(), geolocation=()"
         }.items(): self.send_header(key,value)
