@@ -1,6 +1,11 @@
 (()=>{
 "use strict";
 const $=id=>document.getElementById(id);
+window.addEventListener("error",e=>{
+ const message=String(e.message||"").slice(0,120);
+ if(message)console.error("[PULSE UI]",message);
+});
+
 const uid=$("uid"),quantity=$("quantity"),send=$("send"),output=$("result");
 const csrf=document.querySelector('meta[name="csrf-token"]').content;
 let connected=false;let sendingEnabled=false;
@@ -37,32 +42,6 @@ send.addEventListener("click",async()=>{
   status((data.message||"Requisição concluída.")+"\nLikes verificados: +"+String(data.likes??0)+(data.before!=null&&data.after!=null?" | Antes: "+data.before+" | Depois: "+data.after:""));
  }catch(e){status(e.message||"Não foi possível concluir.",true)}
  finally{refresh();}
-});
-tokenLikeButton.addEventListener("click",async()=>{
- if(tokenLikeButton.disabled)return;
- const senderUid=bioUid.value.trim(),targetUid=uid.value.trim();
- const auth=bioToken.value.trim();
- tokenLikeButton.disabled=true;
- tokenLikeOutput.textContent="Testando uma curtida de "+senderUid+" para "+targetUid+" e comparando o contador…";
- tokenLikeOutput.className="status warn";
- try{
-  const res=await fetch("/api/like-with-eat",{
-   method:"POST",credentials:"same-origin",
-   headers:{"Content-Type":"application/json","X-CSRF-Token":csrf},
-   body:JSON.stringify({senderUid,uid:targetUid,eat:auth})
-  });
-  const data=await res.json();
-  if(!res.ok)throw Error(data.error||"O envio não pôde ser concluído.");
-  const delta=Number(data.likes||0);
-  tokenLikeOutput.textContent=data.message||"Nenhum like confirmado.";
-  tokenLikeOutput.className="status "+(data.ok&&delta>0?"active":"error");
- }catch(e){
-  tokenLikeOutput.textContent=e.message||"A API não confirmou nenhum like.";
-  tokenLikeOutput.className="status error";
- }finally{
-  bioToken.value="";
-  renderBio();
- }
 });
 $("inspect").addEventListener("click",async()=>{
  const id=uid.value.trim();
@@ -209,6 +188,33 @@ applyBio.addEventListener("click",async()=>{
  }catch(e){setBioStatus("Não foi possível aplicar a bio: "+e.message,true);}
  finally{bioToken.value="";renderBio();}
 });
+tokenLikeButton.addEventListener("click",async()=>{
+ if(tokenLikeButton.disabled)return;
+ const senderUid=bioUid.value.trim(),targetUid=uid.value.trim();
+ const auth=bioToken.value.trim();
+ tokenLikeButton.disabled=true;
+ tokenLikeOutput.textContent="Testando uma curtida de "+senderUid+" para "+targetUid+" e comparando o contador…";
+ tokenLikeOutput.className="status warn";
+ try{
+  const res=await fetch("/api/like-with-eat",{
+   method:"POST",credentials:"same-origin",
+   headers:{"Content-Type":"application/json","X-CSRF-Token":csrf},
+   body:JSON.stringify({senderUid,uid:targetUid,eat:auth})
+  });
+  const data=await res.json();
+  if(!res.ok)throw Error(data.error||"O envio não pôde ser concluído.");
+  const delta=Number(data.likes||0);
+  tokenLikeOutput.textContent=data.message||"Nenhum like confirmado.";
+  tokenLikeOutput.className="status "+(data.ok&&delta>0?"active":"error");
+ }catch(e){
+  tokenLikeOutput.textContent=e.message||"A API não confirmou nenhum like.";
+  tokenLikeOutput.className="status error";
+ }finally{
+  bioToken.value="";
+  renderBio();
+ }
+});
+
 window.addEventListener("pagehide",()=>{bioToken.value="";});
 showPanel(window.location.hash==="#likes"?"likes":"bio");
 renderBio();
