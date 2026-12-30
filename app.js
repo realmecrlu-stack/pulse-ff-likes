@@ -105,13 +105,13 @@ function renderBio(){
  $("bioBar").style.width=Math.min(100,chars/300*100)+"%";
  $("bioPreview").textContent=bioText.value||"Sua assinatura aparecerá aqui.";
  const type=getTokenType(bioToken.value);
- const uid=bioUid.value.trim();
- const validUid=/^[0-9]{6,15}$/.test(uid);
+ const senderUid=bioUid.value.trim();
+ const validUid=/^[0-9]{6,15}$/.test(senderUid);
  let linkUid="";
  if(type==="eat" && bioToken.value.trim().startsWith("https://")){
   try{linkUid=new URL(bioToken.value.trim()).searchParams.get("account_id")||"";}catch{}
  }
- const matchesUid=!linkUid||linkUid===uid;
+ const matchesUid=!linkUid||linkUid===senderUid;
  if(type==="eat"){
   tokenStatus.textContent=!validUid?"Informe um UID válido para receber a bio.":!matchesUid?
    "O UID do link EAT não corresponde ao UID selecionado. Corrija antes de enviar.":
