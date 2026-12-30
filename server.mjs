@@ -131,7 +131,6 @@ async function serve(req,res){
    const last=tokenLikeAttempts.get(attemptKey)||0;
    if(now-last<600000)return reply(res,429,{ok:false,error:"Limite de segurança: 10 minutos entre testes com as mesmas contas."});
    busy=true;
-   tokenLikeAttempts.set(attemptKey,now);
    try{
      // Only authenticate a sender when an independent counter reading works.
      await guestReady();
@@ -140,6 +139,7 @@ async function serve(req,res){
      await reader.login(guest.uid,guest.password);
      const before=await readLikes(reader,targetUid);
      const auth=await exchangeEatForJwt(authInput,senderUid);
+     tokenLikeAttempts.set(attemptKey,Date.now());
      const base=getCommonHeaders();
      const payload=new LikeAPI()._createLikePayload(targetUid,"BR");
      const controller=new AbortController();
