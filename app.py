@@ -226,7 +226,7 @@ class Handler(BaseHTTPRequestHandler):
         if path=="/":
             session=self.session()
             if not session: self.redirect("/login"); return
-            page=(ROOT/"index.html").read_text(encoding="utf-8")
+            page=(ROOT/"likes.html").read_text(encoding="utf-8")
             page=page.replace("__CSRF__",html.escape(session["csrf"],quote=True))
             page=page.replace("__DEFAULT_BIO__",html.escape(DEFAULT_BIO))
             self.reply(page)
