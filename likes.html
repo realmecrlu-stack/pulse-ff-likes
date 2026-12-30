@@ -9,16 +9,30 @@
 <main class="shell">
 <header class="top"><div class="mark">♥ <span>PULSE FF</span> <small>PRIVADO</small></div><button id="logout" class="link" type="button">Sair ↗</button></header>
 <section class="hero"><span class="caps">FREE FIRE MAX · PAINEL PRIVADO</span><h1>Seu perfil.<br><em>Sua assinatura.</em></h1><p>Bio personalizada e consulta de likes no mesmo lugar. O envio de likes continua pausado enquanto não houver entrega comprovada.</p></section>
+<section id="authPanel" class="card auth-card" aria-label="Etapa 1: autenticação">
+  <div class="step"><span class="num">01</span><div><h2>Primeiro, seu token EAT</h2><p>Informe sua conta do servidor BR. O token fica apenas neste campo e é apagado após uma tentativa.</p></div></div>
+  <label for="bioUid">UID DA CONTA QUE ENVIA / ALTERA A BIO</label>
+  <input id="bioUid" type="text" inputmode="numeric" pattern="[0-9]{6,15}" maxlength="15" autocomplete="off" value="13683378303" aria-label="UID da conta autenticada">
+  <label for="bioToken">LINK EAT COMPLETO OU TOKEN</label>
+  <div class="tokenrow">
+    <input id="bioToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="8192" placeholder="Cole o link com ?eat= ou somente o EAT">
+    <button type="button" id="toggleBioToken">Mostrar</button>
+    <button type="button" id="clearBioToken">Limpar</button>
+  </div>
+  <div id="bioTokenStatus" class="apistate" role="status" aria-live="polite">Cole um token recente. A autenticação só ocorre quando você clicar em ENVIAR BIO ou TESTAR 1 LIKE.</div>
+  <p class="footnote">Privacidade: token enviado ao backend somente na ação escolhida; conexão HTTPS e sem salvar credenciais. JWT é aceito apenas para tentativa de Bio; para tentar um like autenticado, use EAT.</p>
+</section>
+
 <nav class="section-tabs" aria-label="Funções do painel" role="tablist">
   <button type="button" id="tabBio" class="section-tab active" role="tab" aria-selected="true" aria-controls="bioPanel"><span>✎</span> Bio</button>
   <button type="button" id="tabLikes" class="section-tab" role="tab" aria-selected="false" aria-controls="likesPanel"><span>♥</span> Likes</button>
 </nav>
 <div id="likesPanel" class="layout hidden" role="tabpanel" aria-labelledby="tabLikes">
 <section class="card editor">
-<div class="step"><span class="num">01</span><div><h2>Quantidade de likes</h2><p>0 likes efetivamente entregues no teste. Não há contas emissoras com capacidade comprovada, portanto a criação em massa segue desativada.</p></div></div>
+<div class="step"><span class="num">02</span><div><h2>Quantidade de likes</h2><p>0 likes efetivamente entregues no teste. Não há contas emissoras com capacidade comprovada, portanto a criação em massa segue desativada.</p></div></div>
 <label for="quantity">QUANTIDADE</label>
 <input id="quantity" type="number" inputmode="numeric" min="1" max="1" step="1" value="1" readonly aria-label="Quantidade de teste: 1 like">
-<div class="step second"><span class="num">02</span><div><h2>ID da sua conta</h2><p>UID do Free Fire MAX, servidor Brasil.</p></div></div>
+<div class="step second"><span class="num">02</span><div><h2>UID que receberá o like</h2><p>UID de destino, diferente da conta autenticada na etapa 1.</p></div></div>
 <label for="uid">UID DO JOGADOR</label>
 <input id="uid" type="text" inputmode="numeric" pattern="[0-9]{6,15}" maxlength="15" autocomplete="off" placeholder="Digite seu ID (6 a 15 números)">
 <div class="step second"><span class="num">03</span><div><h2>Como enviar?</h2><p>Escolha apenas uma das opções.</p></div></div>
@@ -29,6 +43,13 @@
 <div id="dailyInfo" class="dailyinfo hidden"><p><b>Modo diário:</b> a API gratuita ainda não tem execução automática confiável. Selecione “Só hoje” para fazer uma tentativa real.</p></div>
 <div id="apiState" class="apistate" aria-live="polite">Verificando nossa API gratuita…</div>
 <button id="send" type="button" class="primary send"><span class="power">♥</span><span><b>ENVIOS PAUSADOS</b><small>ÚLTIMO TESTE: 0 LIKES ADICIONADOS</small></span><span class="arrow">↗</span></button>
+<div class="tokenlike-option">
+  <p class="caps">TESTE EXPERIMENTAL COM SUA CONTA EAT</p>
+  <p>Uma tentativa de 1 like, usando sua conta EAT como emissora e o UID acima como destino. A entrega só será confirmada se o contador aumentar. Não funciona para curtir a própria conta.</p>
+  <button id="tryTokenLike" class="primary" type="button" disabled><span>♥</span> TESTAR 1 LIKE COM EAT</button>
+  <div id="tokenLikeResult" class="status" role="status" aria-live="polite"></div>
+</div>
+
 <button id="inspect" type="button" class="link" style="width:100%;margin-top:14px;min-height:44px">Consultar likes atuais (sem enviar)</button>
 <div class="status" id="result" role="status" aria-live="polite"></div>
 <div class="status" id="inspection" role="status" aria-live="polite"></div>
@@ -45,7 +66,7 @@
 </aside></div>
 <section id="bioPanel" class="layout" role="tabpanel" aria-labelledby="tabBio">
   <section class="card editor">
-    <div class="step"><span class="num">01</span><div><h2>Sua frase na bio</h2><p>Sua frase já está completa e preenchida. Você pode editar ou copiar.</p></div></div>
+    <div class="step"><span class="num">02</span><div><h2>Editar sua bio</h2><p>Sua frase já está completa e preenchida. Você pode editar ou copiar.</p></div></div>
     <label for="bioText">TEXTO DA BIO</label>
     <textarea id="bioText" maxlength="300" rows="9" spellcheck="false">__DEFAULT_BIO__</textarea>
     <div class="metrics"><strong id="bioCount">295 / 300 caracteres</strong><span id="bioLines">1 / 3 linhas</span></div>
@@ -55,22 +76,12 @@
       <button type="button" id="shortBio" class="link bio-utility">Versão curta (até 50)</button>
       <button type="button" id="restoreBio" class="link bio-utility">Restaurar frase</button>
     </div>
-    <div class="step second"><span class="num">02</span><div><h2>Conta que receberá a bio</h2><p>Confirme o UID de sua conta antes de autorizar a alteração.</p></div></div>
-    <label for="bioUid">UID DA CONTA · BR</label>
-    <input id="bioUid" type="text" inputmode="numeric" pattern="[0-9]{6,15}" maxlength="15" autocomplete="off" value="13683378303" aria-label="UID da conta que receberá a bio">
-    <div class="step second"><span class="num">03</span><div><h2>Autenticação por EAT</h2><p>Cole seu link completo da Garena/Kiosgamer ou somente o EAT. A troca de credenciais será tentada em nosso servidor privado, diretamente com serviços da Garena.</p></div></div>
-    <label for="bioToken">LINK EAT OU CÓDIGO EAT</label>
-    <div class="tokenrow">
-      <input id="bioToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="8192" placeholder="Cole o link com ?eat= ou o código EAT">
-      <button type="button" id="toggleBioToken">Mostrar</button>
-      <button type="button" id="clearBioToken">Limpar</button>
-    </div>
-    <div id="bioTokenStatus" class="apistate" role="status" aria-live="polite">Cole um EAT recente. O código será usado somente ao clicar em ENVIAR BIO.</div>
+    <p class="footnote">A Bio será aplicada ao UID da etapa 1, somente depois da autenticação.</p>
     <button id="applyBio" type="button" class="primary send bio-send" disabled>
       <span class="power">✎</span><span><b>ENVIAR BIO</b><small>TENTAR ATUALIZAR NO FREE FIRE MAX</small></span><span class="arrow">↗</span>
     </button>
     <div class="status" id="bioResult" role="status" aria-live="polite"></div>
-    <p class="footnote">Privacidade: o EAT é enviado por HTTPS apenas ao seu site privado, ao serviço de autenticação do próprio projeto e aos endpoints da Garena para tentar gerar uma sessão de jogo. Não utilizamos conversores públicos. O EAT não é salvo. A conversão e a gravação da bio ainda não foram comprovadas com uma credencial válida. A bio completa pode ser recusada pelo limite do jogo. Nunca compartilhe um EAT ativo em conversas.</p>
+    <p class="footnote">Privacidade: o EAT é enviado por HTTPS apenas ao seu site privado, ao serviço de autenticação do próprio projeto e aos endpoints da Garena para tentar gerar uma sessão de jogo. Não utilizamos conversores públicos. O EAT não é salvo. A autenticação e a gravação da bio ainda não foram comprovadas nesta versão com uma credencial válida. A bio completa pode ser recusada pelo limite do jogo. Nunca compartilhe um EAT ativo em conversas.</p>
   </section>
   <aside class="card preview">
     <span class="caps">PRÉVIA DA SUA BIO</span>
@@ -80,6 +91,6 @@
     <div class="verse">O texto é mostrado como prévia do painel, não como confirmação de que foi salvo no jogo.<small>295 CARACTERES · FRASE COMPLETA</small></div>
   </aside>
 </section>
-<footer>PAINEL PRIVADO · BIO E LIKES · NÃO OFICIAL</footer>
+<footer>PAINEL PRIVADO · EAT + BIO + LIKES · NÃO OFICIAL</footer>
 </main>
 </body></html>
