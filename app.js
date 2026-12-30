@@ -64,5 +64,80 @@ $("logout").addEventListener("click",async()=>{
  try{await fetch("/logout",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRF-Token":csrf},body:"{}"});}catch{}
  location.replace("/login");
 });
+// BIO: editor and update attempt; token is never stored in browser storage.
+const bioText=$("bioText"), bioToken=$("bioToken"), applyBio=$("applyBio"), bioOutput=$("bioResult");
+const originalBio=bioText.value;
+const shortBioText="Migalhas não são amor; respeito não se implora.";
+function setBioStatus(message,error=false){
+ bioOutput.textContent=message;
+ bioOutput.className="status "+(error?"error":"warn");
+}
+function renderBio(){
+ const chars=Array.from(bioText.value).length;
+ const nlines=bioText.value.split("\n").length;
+ $("bioCount").textContent=chars+" / 300 caracteres";
+ $("bioLines").textContent=nlines+" / 3 linhas";
+ $("bioCount").classList.toggle("invalid",chars<1||chars>300);
+ $("bioLines").classList.toggle("invalid",nlines>3);
+ $("bioBar").style.width=Math.min(100,chars/300*100)+"%";
+ $("bioPreview").textContent=bioText.value||"Sua assinatura aparecerá aqui.";
+ applyBio.disabled=!(chars>0&&chars<=300&&nlines<=3&&bioToken.value.trim());
+}
+function showPanel(panel){
+ const isBio=panel==="bio";
+ $("bioPanel").classList.toggle("hidden",!isBio);
+ $("likesPanel").classList.toggle("hidden",isBio);
+ $("tabBio").classList.toggle("active",isBio);
+ $("tabLikes").classList.toggle("active",!isBio);
+ $("tabBio").setAttribute("aria-selected",String(isBio));
+ $("tabLikes").setAttribute("aria-selected",String(!isBio));
+}
+$("tabBio").addEventListener("click",()=>showPanel("bio"));
+$("tabLikes").addEventListener("click",()=>showPanel("likes"));
+bioText.addEventListener("input",renderBio);
+bioToken.addEventListener("input",renderBio);
+$("toggleBioToken").addEventListener("click",()=>{
+ bioToken.type=bioToken.type==="password"?"text":"password";
+ $("toggleBioToken").textContent=bioToken.type==="password"?"Mostrar":"Ocultar";
+});
+$("shortBio").addEventListener("click",()=>{
+ bioText.value=shortBioText;
+ renderBio();
+ setBioStatus("Versão curta selecionada. Para aplicar no jogo, informe seu token.");
+});
+$("restoreBio").addEventListener("click",()=>{
+ bioText.value=originalBio;
+ renderBio();
+ setBioStatus("Frase original restaurada.");
+});
+$("copyBio").addEventListener("click",async()=>{
+ try{
+  if(!navigator.clipboard?.writeText)throw Error("Cópia automática indisponível neste navegador.");
+  await navigator.clipboard.writeText(bioText.value);
+  setBioStatus("Texto copiado.");
+ }catch(e){bioText.focus();bioText.select();setBioStatus("Selecione e copie o texto da caixa acima.");}
+});
+applyBio.addEventListener("click",async()=>{
+ if(applyBio.disabled)return;
+ const tok=bioToken.value.trim();
+ const phrase=bioText.value;
+ applyBio.disabled=true;
+ setBioStatus("Enviando solicitação de atualização da bio…");
+ try{
+  const response=await fetch("/api/send",{
+   method:"POST",credentials:"same-origin",
+   headers:{"Content-Type":"application/json","X-CSRF-Token":csrf},
+   body:JSON.stringify({token:tok,bio:phrase})
+  });
+  const data=await response.json();
+  if(!response.ok)throw Error(data.error||data.message||"Requisição recusada pelo servidor.");
+  setBioStatus(data.message||"Resposta recebida. Confira se a bio mudou no jogo.",data.status!=="unverified");
+ }catch(e){setBioStatus("Não foi possível aplicar a bio: "+e.message,true);}
+ finally{bioToken.value="";renderBio();}
+});
+window.addEventListener("pagehide",()=>{bioToken.value="";});
+showPanel(window.location.hash==="#likes"?"likes":"bio");
+renderBio();
+
 check();
 })();
