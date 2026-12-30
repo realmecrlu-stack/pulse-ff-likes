@@ -70,8 +70,12 @@ def send_to_game(token,text):
     """Unverified third-party game endpoint based on published community research.
     This does not prove that any over-limit signature will persist on the account.
     """
+    if token.strip().startswith(("https://","http://")) and ("eat=" in token.lower()):
+        raise ValueError("Link EAT detectado. Para proteger a conta, não enviamos EAT para serviços de conversão desconhecidos. Este envio exige um JWT.")
+    if re.fullmatch(r"[0-9a-fA-F]{40,1024}",token.strip()):
+        raise ValueError("EAT detectado. O site não compartilha EAT com conversores externos. Este envio exige um JWT.")
     if not JWT_RE.fullmatch(token) or len(token)>8192:
-        raise ValueError("Token JWT inválido. Confira o token da sua conta.")
+        raise ValueError("Formato inválido. Este endpoint aceita JWT, não links EAT.")
     if not (1 <= len(text) <= MAX_CHARS) or text.count("\n")+1>MAX_LINES:
         raise ValueError("Máximo de 300 caracteres e 3 linhas.")
     payload=encrypt(encode_bio(text))
