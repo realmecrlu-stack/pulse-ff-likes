@@ -66,6 +66,22 @@ $("logout").addEventListener("click",async()=>{
 });
 // BIO: editor and update attempt; token is never stored in browser storage.
 const bioText=$("bioText"), bioToken=$("bioToken"), applyBio=$("applyBio"), bioOutput=$("bioResult");
+const tokenStatus=$("bioTokenStatus");
+function getTokenType(value){
+ const raw=String(value||"").trim();
+ if(!raw)return "empty";
+ if(/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(raw))return "jwt";
+ if(/^https:\/\//i.test(raw)){
+  try{
+   const u=new URL(raw);
+   const eat=u.searchParams.get("eat")||"";
+   if(eat && /^[a-f0-9]{40,1024}$/i.test(eat))return "eat";
+  }catch(e){}
+ }
+ if(/^[a-f0-9]{40,1024}$/i.test(raw))return "eat";
+ return "invalid";
+}
+
 const originalBio=bioText.value;
 const shortBioText="Migalhas não são amor; respeito não se implora.";
 function setBioStatus(message,error=false){
@@ -81,7 +97,21 @@ function renderBio(){
  $("bioLines").classList.toggle("invalid",nlines>3);
  $("bioBar").style.width=Math.min(100,chars/300*100)+"%";
  $("bioPreview").textContent=bioText.value||"Sua assinatura aparecerá aqui.";
- applyBio.disabled=!(chars>0&&chars<=300&&nlines<=3&&bioToken.value.trim());
+ const type=getTokenType(bioToken.value);
+ if(type==="eat"){
+  tokenStatus.textContent="Link EAT reconhecido localmente. Por segurança, não enviaremos essa credencial para conversores de terceiros. Para aplicar a bio é necessário um JWT válido obtido em um fluxo confiável.";
+  tokenStatus.classList.remove("active");
+ }else if(type==="jwt"){
+  tokenStatus.textContent="JWT reconhecido. O token só é enviado ao servidor privado quando você clicar em ENVIAR BIO e não é armazenado.";
+  tokenStatus.classList.add("active");
+ }else if(type==="empty"){
+  tokenStatus.textContent="Sem token no campo. Seu EAT não será enviado a serviços externos.";
+  tokenStatus.classList.remove("active");
+ }else{
+  tokenStatus.textContent="Formato não reconhecido. Aceitamos links EAT para análise local ou JWT para tentativa de envio.";
+  tokenStatus.classList.remove("active");
+ }
+ applyBio.disabled=!(chars>0&&chars<=300&&nlines<=3&&type==="jwt");
 }
 function showPanel(panel){
  const isBio=panel==="bio";
@@ -96,6 +126,7 @@ $("tabBio").addEventListener("click",()=>showPanel("bio"));
 $("tabLikes").addEventListener("click",()=>showPanel("likes"));
 bioText.addEventListener("input",renderBio);
 bioToken.addEventListener("input",renderBio);
+$("clearBioToken").addEventListener("click",()=>{bioToken.value="";renderBio();setBioStatus("Campo de autenticação limpo.");});
 $("toggleBioToken").addEventListener("click",()=>{
  bioToken.type=bioToken.type==="password"?"text":"password";
  $("toggleBioToken").textContent=bioToken.type==="password"?"Mostrar":"Ocultar";
