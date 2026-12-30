@@ -55,19 +55,22 @@
       <button type="button" id="shortBio" class="link bio-utility">Versão curta (até 50)</button>
       <button type="button" id="restoreBio" class="link bio-utility">Restaurar frase</button>
     </div>
-    <div class="step second"><span class="num">02</span><div><h2>Autenticação privada</h2><p>Seu link EAT é reconhecido, mas esta integração só consegue tentar salvar a bio com JWT. O EAT não é convertido nem transmitido a terceiros.</p></div></div>
-    <label for="bioToken">TOKEN JWT PARA ENVIO (EAT APENAS DETECTADO)</label>
+    <div class="step second"><span class="num">02</span><div><h2>Conta que receberá a bio</h2><p>Confirme o UID de sua conta antes de autorizar a alteração.</p></div></div>
+    <label for="bioUid">UID DA CONTA · BR</label>
+    <input id="bioUid" type="text" inputmode="numeric" pattern="[0-9]{6,15}" maxlength="15" autocomplete="off" value="13683378303" aria-label="UID da conta que receberá a bio">
+    <div class="step second"><span class="num">03</span><div><h2>Autenticação por EAT</h2><p>Cole seu link completo da Garena/Kiosgamer ou somente o EAT. A troca de credenciais será tentada em nosso servidor privado, diretamente com serviços da Garena.</p></div></div>
+    <label for="bioToken">LINK EAT OU CÓDIGO EAT</label>
     <div class="tokenrow">
-      <input id="bioToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="8192" placeholder="Cole JWT para envio ou EAT para identificar o formato">
+      <input id="bioToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="8192" placeholder="Cole o link com ?eat= ou o código EAT">
       <button type="button" id="toggleBioToken">Mostrar</button>
       <button type="button" id="clearBioToken">Limpar</button>
     </div>
-    <div id="bioTokenStatus" class="apistate" role="status" aria-live="polite">Sem token no campo. Seu EAT não será enviado a serviços externos.</div>
+    <div id="bioTokenStatus" class="apistate" role="status" aria-live="polite">Cole um EAT recente. O código será usado somente ao clicar em ENVIAR BIO.</div>
     <button id="applyBio" type="button" class="primary send bio-send" disabled>
       <span class="power">✎</span><span><b>ENVIAR BIO</b><small>TENTAR ATUALIZAR NO FREE FIRE MAX</small></span><span class="arrow">↗</span>
     </button>
     <div class="status" id="bioResult" role="status" aria-live="polite"></div>
-    <p class="footnote">Privacidade: página protegida por senha, conexões HTTPS e tokens sem armazenamento. O EAT não sai do seu navegador e não é convertido por terceiros. O envio pelo jogo só está disponível para JWT. Uma bio de 295 caracteres pode ser recusada pelo limite do Free Fire MAX. Confira o perfil no jogo depois da tentativa. Não compartilhe seu token nesta conversa.</p>
+    <p class="footnote">Privacidade: o EAT é enviado por HTTPS apenas ao seu site privado, ao serviço de autenticação do próprio projeto e aos endpoints da Garena para tentar gerar uma sessão de jogo. Não utilizamos conversores públicos. O EAT não é salvo. A conversão e a gravação da bio ainda não foram comprovadas com uma credencial válida. A bio completa pode ser recusada pelo limite do jogo. Nunca compartilhe um EAT ativo em conversas.</p>
   </section>
   <aside class="card preview">
     <span class="caps">PRÉVIA DA SUA BIO</span>
