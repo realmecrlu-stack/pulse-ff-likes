@@ -66,6 +66,37 @@ def encrypt(data):
     except (FileNotFoundError,subprocess.CalledProcessError,subprocess.TimeoutExpired) as err:
         raise RuntimeError("Criptografia indisponível neste servidor.") from err
 
+def exchange_eat_for_jwt(eat, uid):
+    """Private server-to-server EAT exchange. No external token converter used."""
+    if not re.fullmatch(r"[0-9]{6,15}", str(uid)):
+        raise ValueError("Informe o UID da conta para validar o token EAT.")
+    base = os.environ.get("FF_FREE_API_URL", "").rstrip("/")
+    internal_key = os.environ.get("FF_FREE_API_KEY", "")
+    if not base or not internal_key or not base.startswith("https://"):
+        raise RuntimeError("Conversão EAT indisponível: API privada não configurada.")
+    req = Request(base + "/eat-jwt", data=json.dumps({
+        "eat": eat, "expectedUid": str(uid)
+    }).encode("utf-8"), method="POST", headers={
+        "Content-Type": "application/json", "X-Internal-Key": internal_key
+    })
+    try:
+        with urlopen(req, timeout=95) as response:
+            result = json.loads(response.read(8192).decode("utf-8"))
+    except HTTPError as error:
+        try:
+            failure = json.loads(error.read(4096))
+            message = str(failure.get("error", "Token EAT rejeitado ou expirado."))[:190]
+        except (ValueError, UnicodeDecodeError):
+            message = "Token EAT não autenticado."
+        raise RuntimeError(message)
+    except (URLError, TimeoutError, OSError, ValueError):
+        raise RuntimeError("Não foi possível autenticar o EAT agora.")
+    jwt = result.get("jwt")
+    verified_uid = str(result.get("uid", ""))
+    if not isinstance(jwt, str) or not JWT_RE.fullmatch(jwt) or verified_uid != str(uid):
+        raise RuntimeError("A autenticação do EAT não comprovou o UID solicitado.")
+    return jwt
+
 def send_to_game(token,text):
     """Unverified third-party game endpoint based on published community research.
     This does not prove that any over-limit signature will persist on the account.
@@ -220,6 +251,7 @@ class Handler(BaseHTTPRequestHandler):
         if path=="/api/send":
             token=args.get("token","")
             bio=args.get("bio","")
+            account_uid=str(args.get("expectedUid","")).strip()
             if not isinstance(token,str) or not isinstance(bio,str):
                 self.json_reply({"error":"Token e frase obrigatórios."},400); return
             with MUTEX:
@@ -229,7 +261,18 @@ class Handler(BaseHTTPRequestHandler):
                     self.json_reply({"error":"Aguarde alguns segundos entre os envios."},429); return
                 SEND_LIMIT[id(session)]=now
             try:
-                result=send_to_game(token.strip(),bio)
+                credential=token.strip()
+                is_eat=bool(re.fullmatch(r"[a-fA-F0-9]{60,1024}",credential)) or (
+                    credential.startswith("https://") and "?eat=" in credential
+                )
+                if is_eat:
+                    jwt=exchange_eat_for_jwt(credential,account_uid)
+                    result=send_to_game(jwt,bio)
+                    result["authMethod"]="EAT"
+                    result["accountUid"]=account_uid
+                else:
+                    result=send_to_game(credential,bio)
+                    result["authMethod"]="JWT"
             except ValueError as exc:
                 self.json_reply({"error":str(exc)},400); return
             except RuntimeError as exc:
