@@ -97,7 +97,10 @@ jobs:
       - name: Instalar SDK e compilar
         working-directory: /tmp/mira
         run: |
-          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          export ANDROID_HOME=/usr/local/lib/android/sdk
+          export ANDROID_SDK_ROOT=$ANDROID_HOME
+          yes | $ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager --licenses >/dev/null || true
+          $ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
           gradle --no-daemon assembleDebug
       - name: Disponibilizar APK
         uses: actions/upload-artifact@v4
