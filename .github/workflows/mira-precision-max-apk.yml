@@ -1,0 +1,108 @@
+name: MIRA Precision MAX APK
+on:
+  push:
+    branches: [mira-precision-max-build-20261231]
+    paths: ['.github/workflows/mira-precision-max-apk.yml']
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Descompactar projeto
+        run: |
+          cat > /tmp/mira-tar.b64 <<'MIRA_ARCHIVE'
+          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
+          f2AltAAB3i+AwAIArlMw5rHEZ/sCAAAAAARZWg==
+          MIRA_ARCHIVE
+          base64 -d /tmp/mira-tar.b64 > /tmp/mira.tar.xz
+          echo "5d06e7b734715c91da6bf89eec6aa7450c6ab946044503e6df6c0f4dfa65ee19  /tmp/mira.tar.xz" | sha256sum -c -
+          mkdir -p /tmp/mira
+          tar -xJf /tmp/mira.tar.xz -C /tmp/mira
+      - name: Instalar SDK e compilar
+        working-directory: /tmp/mira
+        run: |
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          gradle --no-daemon assembleDebug
+      - name: Disponibilizar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MIRA-Precision-MAX-APK
+          path: /tmp/mira/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
